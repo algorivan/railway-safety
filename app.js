@@ -488,7 +488,7 @@
 
   function drawSampleGrid(ctx, x, y, width, height) {
     ctx.beginPath();
-    ctx.strokeStyle = '#263b32';
+    ctx.strokeStyle = '#46404f';
     ctx.lineWidth = 1;
     for (let tick = 0; tick <= 8; tick += 1) {
       const tickX = x + (tick / 8) * width;
@@ -508,23 +508,23 @@
     const yOf = (deg) => padT + plotH - (Math.min(maxDeg, Math.max(0, deg)) / maxDeg) * plotH;
 
     // Zona Bahaya (>= 5 deg)
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
+    ctx.fillStyle = 'rgba(255, 150, 144, 0.07)';
     ctx.fillRect(padL, padT, plotW, yOf(THRESHOLD_BAHAYA) - padT);
     // Zona Waspada (2 - 5 deg)
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.09)';
+    ctx.fillStyle = 'rgba(243, 199, 128, 0.08)';
     ctx.fillRect(padL, yOf(THRESHOLD_BAHAYA), plotW, yOf(THRESHOLD_WASPADA) - yOf(THRESHOLD_BAHAYA));
 
     drawSampleGrid(ctx, padL, padT, plotW, plotH);
 
     // Garis ambang batas
-    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_BAHAYA), '#ff8c83', '5° Bahaya');
-    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_WASPADA), '#f0c17b', '2° Waspada');
-    drawHLine(ctx, padL, padL + plotW, yOf(0), '#446056', '0°');
+    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_BAHAYA), '#ff9690', '5° Bahaya');
+    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_WASPADA), '#f3c780', '2° Waspada');
+    drawHLine(ctx, padL, padL + plotW, yOf(0), '#81788a', '0°');
 
     if (history.length < 2) return;
 
     ctx.beginPath();
-    ctx.strokeStyle = '#e1af83';
+    ctx.strokeStyle = '#d9ed8f';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -541,7 +541,7 @@
       const y = yOf(pt.delta);
       ctx.beginPath();
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff8c83' : pt.delta >= THRESHOLD_WASPADA ? '#f0c17b' : '#e1af83';
+      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff9690' : pt.delta >= THRESHOLD_WASPADA ? '#f3c780' : '#d9ed8f';
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1.2;
@@ -559,12 +559,12 @@
     const yOf = (v) => padT + plotH - ((Math.min(maxV, Math.max(minV, v)) - minV) / (maxV - minV)) * plotH;
 
     drawSampleGrid(ctx, padL, padT, plotW, plotH);
-    drawHLine(ctx, padL, padL + plotW, yOf(5.0), '#446056', '5.0V');
-    drawHLine(ctx, padL, padL + plotW, yOf(2.6), '#f0c17b', '2.6V Min TX');
+    drawHLine(ctx, padL, padL + plotW, yOf(5.0), '#81788a', '5.0V');
+    drawHLine(ctx, padL, padL + plotW, yOf(2.6), '#f3c780', '2.6V Min TX');
 
     if (history.length < 2) return;
     ctx.beginPath();
-    ctx.strokeStyle = '#81e4b6';
+    ctx.strokeStyle = '#bda7e6';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -584,7 +584,7 @@
     ctx.moveTo(x1, y);
     ctx.lineTo(x2, y);
     ctx.stroke();
-    ctx.fillStyle = '#a3bab0';
+    ctx.fillStyle = '#d1c8d8';
     ctx.font = '11px Consolas, monospace';
     ctx.fillText(label, 3, y + 4);
     ctx.restore();
@@ -593,7 +593,7 @@
   function renderLogs() {
     el.logTableBody.innerHTML = '';
     if (state.logs.length === 0) {
-      el.logTableBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">Belum ada transmisi baru. Ubah kemiringan di simulator atau kirim data dari mikrokontroler.</td></tr>`;
+      el.logTableBody.innerHTML = `<tr><td colspan="8" class="empty-log">Belum ada transmisi baru. Ubah kemiringan di simulator atau kirim data dari mikrokontroler.</td></tr>`;
       return;
     }
     state.logs.forEach((row) => {
