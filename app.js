@@ -10,21 +10,43 @@
   const THRESHOLD_BAHAYA  = 5.0;
   const MAX_HISTORY       = 45;
   const MAX_LOGS          = 80;
+  const STATUS_LABELS = { NORMAL: 'Normal', WASPADA: 'Warning', BAHAYA: 'Danger' };
+  const operatorViews = [...document.querySelectorAll('[data-operator-view]')];
+  const viewLinks = [...document.querySelectorAll('[data-view-link]')];
+  const channelTools = document.getElementById('channelTools');
+  const channelSelect = document.getElementById('channelSelect');
+  const channelView = document.getElementById('channel');
+
+  function showOperatorView(focusHeading = false) {
+    const view = operatorViews.find((panel) => `#${panel.id}` === location.hash) ?? operatorViews[0];
+    for (const panel of operatorViews) panel.hidden = panel !== view;
+    for (const link of viewLinks) {
+      if (link.hash === `#${view.id}`) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    channelTools.hidden = !['channel', 'perangkat', 'simulator'].includes(view.id);
+    renderCharts();
+    if (focusHeading && location.hash === `#${view.id}`) {
+      window.scrollTo(0, 0);
+      view.querySelector('h2').focus({ preventScroll: true });
+    }
+  }
 
   // State aplikasi
   const state = {
     backendOnline: false,
     soundEnabled: true,
     acknowledgedDanger: false,
+    activeDangerIds: new Set(),
     selectedNodeId: 'RAIL-NODE-01',
     deadband: 0.75,
     simHarvesterMw: 14,
     simTargetPitch: 0.0,
     simTargetRoll: 0.0,
     nodes: {
-      'RAIL-NODE-01': createDefaultNode('RAIL-NODE-01', 'KM 12+400 Sektor A', 4.35, 0.10, -0.11),
-      'RAIL-NODE-02': createDefaultNode('RAIL-NODE-02', 'KM 15+100 Jembatan B', 4.62, 0.18, 0.09),
-      'RAIL-NODE-03': createDefaultNode('RAIL-NODE-03', 'KM 18+750 Tebing C', 4.10, -0.15, 0.12),
+      'RAIL-NODE-01': createDefaultNode('RAIL-NODE-01', 'KM 12+400 Sector A', 4.35, 0.10, -0.11),
+      'RAIL-NODE-02': createDefaultNode('RAIL-NODE-02', 'KM 15+100 Bridge B', 4.62, 0.18, 0.09),
+      'RAIL-NODE-03': createDefaultNode('RAIL-NODE-03', 'KM 18+750 Cutting C', 4.10, -0.15, 0.12),
     },
     logs: [],
   };
@@ -105,6 +127,7 @@
     globalStatusBadge: document.getElementById('globalStatusBadge'),
     globalStatusDesc: document.getElementById('globalStatusDesc'),
     btnAck: document.getElementById('btnAck'),
+    ackState: document.getElementById('ackState'),
 
     txPulseBadge: document.getElementById('txPulseBadge'),
     txPulseText: document.getElementById('txPulseText'),
@@ -163,7 +186,7 @@
   function applyIncomingPacket(pkt, fromBackend = false) {
     const id = pkt.id || 'RAIL-NODE-01';
     if (!state.nodes[id]) {
-      state.nodes[id] = createDefaultNode(id, pkt.loc || 'Sektor Lereng Baru', pkt.vcap || 4.0, pkt.pitch || 0, pkt.roll || 0);
+      state.nodes[id] = createDefaultNode(id, pkt.loc || 'New slope sector', pkt.vcap || 4.0, pkt.pitch || 0, pkt.roll || 0);
     }
     const node = state.nodes[id];
     const pitch = Number(pkt.pitch ?? node.pitch);
@@ -188,11 +211,6 @@
 
     node.history.push({ delta, vcap, tx: true });
     if (node.history.length > MAX_HISTORY) node.history.shift();
-
-    if (status === 'BAHAYA') {
-      state.acknowledgedDanger = false;
-      playDangerBeep();
-    }
 
     pushLog({
       time: node.lastTxTime,
@@ -242,7 +260,7 @@
     node.txActive = true;
     node.mcuMode = 'ACTIVE TX';
     el.txPulseBadge.classList.add('transmitting');
-    el.txPulseText.textContent = `TX AKTIF (${reason}) — Mengirim Paket!`;
+    el.txPulseText.textContent = `TX ACTIVE (${reason})`;
     el.pipeTx.classList.add('active-pulse');
     el.pipeMcu.classList.add('active-pulse');
     el.pipeAccel.classList.add('active-pulse');
@@ -253,7 +271,7 @@
       node.txActive = false;
       node.mcuMode = 'DEEP SLEEP';
       el.txPulseBadge.classList.remove('transmitting');
-      el.txPulseText.textContent = 'Transmitter STANDBY (0 mA)';
+      el.txPulseText.textContent = 'TX standby (0 mA)';
       el.pipeTx.classList.remove('active-pulse');
       el.pipeMcu.classList.remove('active-pulse');
       el.pipeAccel.classList.remove('active-pulse');
@@ -335,15 +353,26 @@
     const worst = getWorstGlobalStatus();
     el.alertBanner.className = `alert-banner status-${worst.toLowerCase()}`;
     el.globalStatusBadge.className = `status-pill status-${worst.toLowerCase()}`;
-    if (el.globalStatusBadge.textContent !== worst) el.globalStatusBadge.textContent = worst;
+    const statusLabel = STATUS_LABELS[worst];
+    if (el.globalStatusBadge.textContent !== statusLabel) el.globalStatusBadge.textContent = statusLabel;
+
+    const dangerNodes = Object.values(state.nodes).filter((node) => node.status === 'BAHAYA');
+    if (!dangerNodes.length || dangerNodes.some((node) => !state.activeDangerIds.has(node.id))) {
+      state.acknowledgedDanger = false;
+    }
+    state.activeDangerIds = new Set(dangerNodes.map((node) => node.id));
+    const acknowledged = worst === 'BAHAYA' && state.acknowledgedDanger;
+    el.ackState.hidden = !acknowledged;
+    if (acknowledged && el.ackState.textContent !== 'Acknowledged · alarm active') {
+      el.ackState.textContent = 'Acknowledged · alarm active';
+    } else if (!acknowledged && el.ackState.textContent) {
+      el.ackState.textContent = '';
+    }
     let description;
 
     if (worst === 'BAHAYA') {
-      const dangerNodes = Object.values(state.nodes)
-        .filter((n) => n.status === 'BAHAYA')
-        .map((n) => `${n.id} (${n.loc})`)
-        .join(', ');
-      description = `Deviasi lereng mencapai ambang bahaya di ${dangerNodes}.`;
+      const channels = dangerNodes.map((node) => `${node.id} (${node.loc})`).join(', ');
+      description = `Slope deviation reached the danger threshold at ${channels}.`;
       el.btnAck.classList.toggle('hidden', state.acknowledgedDanger);
       playDangerBeep();
     } else if (worst === 'WASPADA') {
@@ -351,10 +380,10 @@
         .filter((n) => n.status === 'WASPADA')
         .map((n) => `${n.id} (${n.loc})`)
         .join(', ');
-      description = `Deviasi lereng mencapai ambang waspada di ${warnNodes}.`;
+      description = `Slope deviation reached the warning threshold at ${warnNodes}.`;
       el.btnAck.classList.add('hidden');
     } else {
-      description = 'Deviasi lereng di semua sektor di bawah ambang waspada.';
+      description = 'All channels are below the prototype warning threshold.';
       el.btnAck.classList.add('hidden');
     }
     if (el.globalStatusDesc.textContent !== description) el.globalStatusDesc.textContent = description;
@@ -366,24 +395,24 @@
 
     const capPct = Math.max(0, Math.min(100, Math.round(((node.vcap - 2.0) / 3.5) * 100)));
     el.valHarvestPower.textContent = node.harvestMw.toFixed(1);
-    el.subHarvester.textContent = node.harvestMw > 2 ? 'Panen getaran rel aktif' : 'Getaran minimal (standby)';
+    el.subHarvester.textContent = node.harvestMw > 2 ? 'Harvesting track vibrations' : 'Low vibration (standby)';
 
     el.valVcap.textContent = node.vcap.toFixed(2);
     el.capBarFill.style.width = `${capPct}%`;
     el.subSupercap.textContent = node.vcap >= 2.6
-      ? `Kapasitas ${capPct}% (Siap TX)`
-      : `Kapasitas ${capPct}% (Mengisi daya...)`;
+      ? `Capacity ${capPct}% (TX ready)`
+      : `Capacity ${capPct}% (charging)`;
 
     el.valMcuMode.textContent = node.mcuMode;
     el.subMcu.textContent = node.txActive
-      ? 'Mengevaluasi sudut & memicu TX'
-      : 'Deep Sleep (~10 µA), bangun via INT';
+      ? 'Evaluating slope and transmitting'
+      : 'Deep sleep (~10 µA), wake on interrupt';
 
     el.valDeltaTilt.textContent = node.delta.toFixed(2);
     el.subAccel.textContent = `Pitch: ${node.pitch.toFixed(2)}° | Roll: ${node.roll.toFixed(2)}°`;
 
     el.valTxState.textContent = node.txActive ? 'TX ON' : 'OFF (0 mA)';
-    el.subTx.textContent = `Perubahan ≥ ${state.deadband.toFixed(2)}° atau status berubah`;
+    el.subTx.textContent = `Change ≥ ${state.deadband.toFixed(2)}° or status change`;
   }
 
   function renderNodeList() {
@@ -396,7 +425,7 @@
       button.type = 'button';
       button.className = selected ? 'node-item selected' : 'node-item';
       button.dataset.nodeId = node.id;
-      button.setAttribute('aria-pressed', String(selected));
+      button.classList.add(`status-${node.status.toLowerCase()}`);
       button.innerHTML = `
         <span class="node-item-top">
           <span class="node-id"></span>
@@ -413,23 +442,38 @@
       button.querySelector('.node-loc').textContent = node.loc;
       const status = button.querySelector('.status-pill');
       status.classList.add(`status-${node.status.toLowerCase()}`);
-      status.textContent = node.status;
+      status.textContent = STATUS_LABELS[node.status] ?? node.status;
       const [delta, voltage, transmissions] = button.querySelectorAll('.node-metrics strong');
       delta.textContent = `${node.delta.toFixed(2)}°`;
       voltage.textContent = `${node.vcap.toFixed(2)} V`;
       transmissions.textContent = node.txCount;
       button.addEventListener('click', () => {
-        state.selectedNodeId = node.id;
-        state.simTargetPitch = node.pitch;
-        state.simTargetRoll = node.roll;
-        syncSlidersFromState();
-        renderAll();
+        selectChannel(node);
+        location.hash = 'channel';
       });
       el.nodeCards.appendChild(button);
       if (focusedNodeId === node.id) focusedButton = button;
     });
     focusedButton?.focus({ preventScroll: true });
   }
+
+  function selectChannel(node) {
+    state.selectedNodeId = node.id;
+    state.simTargetPitch = node.pitch;
+    state.simTargetRoll = node.roll;
+    syncSlidersFromState();
+    renderAll();
+  }
+
+  function renderChannelSelect() {
+    const nodes = Object.values(state.nodes);
+    if (channelSelect.options.length !== nodes.length) {
+      channelSelect.replaceChildren(...nodes.map((node) => new Option(node.id, node.id)));
+    }
+    channelSelect.value = state.selectedNodeId;
+  }
+
+  channelSelect.addEventListener('change', () => selectChannel(state.nodes[channelSelect.value]));
 
   function renderKpis() {
     const all = Object.values(state.nodes);
@@ -449,7 +493,7 @@
     if (!node) return;
     el.selectedNodeTitle.textContent = `${node.id} (${node.loc})`;
     el.nodeStatusPill.className = `status-pill status-${node.status.toLowerCase()}`;
-    el.nodeStatusPill.textContent = node.status;
+    el.nodeStatusPill.textContent = STATUS_LABELS[node.status] ?? node.status;
 
     const visualAngle = Math.max(-25, Math.min(25, node.pitch * 2.2));
     el.slopeAssembly.setAttribute('transform', `rotate(${visualAngle.toFixed(1)} 145 73)`);
@@ -461,6 +505,7 @@
   }
 
   function renderCharts() {
+    if (channelView.hidden) return;
     const node = state.nodes[state.selectedNodeId];
     if (!node) return;
     drawTiltChart(node.history);
@@ -513,14 +558,14 @@
     drawSampleGrid(ctx, padL, padT, plotW, plotH);
 
     // Garis ambang batas
-    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_BAHAYA), '#ff9690', '5° Bahaya');
-    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_WASPADA), '#f3c780', '2° Waspada');
+    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_BAHAYA), '#ff9690', '5° Danger');
+    drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_WASPADA), '#f3c780', '2° Warning');
     drawHLine(ctx, padL, padL + plotW, yOf(0), '#64786b', '0°');
 
     if (history.length < 2) return;
 
     ctx.beginPath();
-    ctx.strokeStyle = '#eeb967';
+    ctx.strokeStyle = '#d9e4dd';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -537,7 +582,7 @@
       const y = yOf(pt.delta);
       ctx.beginPath();
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff9690' : pt.delta >= THRESHOLD_WASPADA ? '#f3c780' : '#eeb967';
+      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff9690' : pt.delta >= THRESHOLD_WASPADA ? '#f3c780' : '#d9e4dd';
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1.2;
@@ -560,7 +605,7 @@
 
     if (history.length < 2) return;
     ctx.beginPath();
-    ctx.strokeStyle = '#a9d7bb';
+    ctx.strokeStyle = '#aebfb6';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -589,7 +634,7 @@
   function renderLogs() {
     el.logTableBody.innerHTML = '';
     if (state.logs.length === 0) {
-      el.logTableBody.innerHTML = `<tr><td colspan="8" class="empty-log">Belum ada transmisi baru. Ubah kemiringan di simulator atau kirim data dari mikrokontroler.</td></tr>`;
+      el.logTableBody.innerHTML = `<tr><td colspan="8" class="empty-log">No transmission records. Run a simulator scenario or wait for telemetry.</td></tr>`;
       return;
     }
     state.logs.forEach((row) => {
@@ -601,7 +646,7 @@
         <td>${row.pitch}° / ${row.roll}°</td>
         <td><strong>${row.delta}°</strong></td>
         <td>${row.vcap} V</td>
-        <td><span class="status-pill status-${row.status.toLowerCase()}">${row.status}</span></td>
+        <td><span class="status-pill status-${row.status.toLowerCase()}">${STATUS_LABELS[row.status] ?? row.status}</span></td>
         <td><span class="reason-tag">${row.reason}</span></td>
       `;
       el.logTableBody.appendChild(tr);
@@ -612,6 +657,7 @@
     renderBanner();
     renderPipeline();
     renderNodeList();
+    renderChannelSelect();
     renderKpis();
     renderGauge();
     renderCharts();
@@ -630,12 +676,12 @@
       state.backendOnline = true;
       el.connBadge.classList.remove('offline');
       el.connBadge.classList.add('online');
-      el.connText.textContent = 'Terhubung ke Server IoT';
+      el.connText.textContent = 'Live telemetry';
 
       if (data.nodes && Object.keys(data.nodes).length > 0) {
         Object.entries(data.nodes).forEach(([k, v]) => {
           state.nodes[k] = {
-            ...createDefaultNode(k, v.loc || 'Sektor Lereng', v.vcap || 4.2, v.pitch || 0, v.roll || 0),
+            ...createDefaultNode(k, v.loc || 'Slope sector', v.vcap || 4.2, v.pitch || 0, v.roll || 0),
             ...v,
             history: v.history || createDefaultNode(k, v.loc, v.vcap, v.pitch, v.roll).history,
           };
@@ -652,7 +698,7 @@
         state.backendOnline = true;
         el.connBadge.classList.remove('offline');
         el.connBadge.classList.add('online');
-        el.connText.textContent = 'Terhubung ke Server IoT';
+        el.connText.textContent = 'Live telemetry';
       };
       sse.onmessage = (ev) => {
         try {
@@ -663,7 +709,7 @@
       sse.onerror = () => {
         el.connBadge.classList.remove('online');
         el.connBadge.classList.add('offline');
-        el.connText.textContent = 'Reconnecting Server...';
+        el.connText.textContent = 'Telemetry disconnected · reconnecting';
       };
     } catch (_) {
       state.backendOnline = false;
@@ -692,7 +738,7 @@
 
   el.simVibSlider.addEventListener('input', (e) => {
     state.simHarvesterMw = parseInt(e.target.value, 10);
-    const label = state.simHarvesterMw < 6 ? 'Rendah' : state.simHarvesterMw < 18 ? 'Sedang' : 'Tinggi';
+    const label = state.simHarvesterMw < 6 ? 'Low' : state.simHarvesterMw < 18 ? 'Medium' : 'High';
     el.simVibVal.textContent = `${label} (${state.simHarvesterMw} mW)`;
   });
 
@@ -729,7 +775,7 @@
 
   el.btnAck.addEventListener('click', () => {
     state.acknowledgedDanger = true;
-    el.btnAck.classList.add('hidden');
+    renderBanner();
   });
 
   el.btnClearLogs.addEventListener('click', () => {
@@ -767,7 +813,7 @@
   pushLog({
     time: new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }),
     id: 'RAIL-NODE-01',
-    loc: 'KM 12+400 Sektor A',
+    loc: 'KM 12+400 Sector A',
     pitch: '0.10',
     roll: '-0.11',
     delta: '0.15',
@@ -776,7 +822,9 @@
     reason: 'BOOT_INIT',
   });
   syncSlidersFromState();
+  showOperatorView();
   renderAll();
+  window.addEventListener('hashchange', () => showOperatorView(true));
   const chartResizeObserver = new ResizeObserver(renderCharts);
   chartResizeObserver.observe(el.tiltChart);
   chartResizeObserver.observe(el.vcapChart);

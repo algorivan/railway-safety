@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAILSAFE-EH | Deteksi Kemiringan Lereng</title>
+  <title>RAILSAFE-EH | Slope Inclination Monitoring</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#monitoring">Lewati ke pemantauan</a>
+  <a class="skip-link" href="#mainContent">Skip to monitoring</a>
   <div class="app-shell">
     <!-- HEADER -->
     <header class="topbar">
@@ -19,83 +19,127 @@
         </div>
         <div>
           <div class="brand-title">RAILSAFE<span>-EH</span></div>
-          <p class="brand-subtitle">Deteksi lereng di koridor rel</p>
+          <p class="brand-subtitle">Railway slope monitoring</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div id="connBadge" class="conn-badge offline" title="Status koneksi ke server backend">
+        <div id="connBadge" class="conn-badge offline" title="Telemetry source and connection status">
           <span class="dot"></span>
-          <span id="connText">Mode Simulasi Lokal</span>
+          <span id="connText">Local simulation</span>
         </div>
-        <button id="btnSound" class="btn btn-ghost" aria-pressed="true" type="button" title="Aktifkan/Matikan alarm suara saat status BAHAYA">
+        <button id="btnSound" class="btn btn-ghost" aria-pressed="true" type="button" title="Toggle the audible danger alarm">
           Alarm <span id="soundState">ON</span>
         </button>
         <button id="btnExportCsv" class="btn btn-primary" type="button">
-          Unduh CSV
+          Export CSV
         </button>
         <div class="clock-box" id="liveClock">--:--:-- WIB</div>
       </div>
     </header>
 
-    <nav class="section-nav" aria-label="Bagian dashboard">
-      <a href="#monitoring">Pemantauan</a>
-      <a href="#perangkat">Perangkat</a>
-      <a href="#simulator">Simulator</a>
-      <a href="#riwayat">Riwayat</a>
+    <nav class="section-nav" aria-label="Operator views">
+      <a href="#monitoring" data-view-link>Overview</a>
+      <a href="#channel" data-view-link>Channel detail</a>
+      <a href="#perangkat" data-view-link>Diagnostics</a>
+      <a href="#riwayat" data-view-link>Event log</a>
+      <a href="#simulator" data-view-link>Simulator</a>
     </nav>
 
-    <main id="monitoring">
+    <main id="mainContent">
       <div class="page-intro">
-        <h1>Deteksi kemiringan lereng</h1>
-        <p>Pantau deviasi sudut lereng dan status sensor per sektor.</p>
+        <h1>Slope inclination monitoring</h1>
+        <p>Sensor readings and alerts along the railway corridor.</p>
       </div>
 
     <!-- Status keseluruhan -->
-    <section id="alertBanner" class="alert-banner status-normal" aria-label="Status pemantauan lereng">
+    <section id="alertBanner" class="alert-banner status-normal" aria-label="Slope monitoring status">
       <div class="alert-banner-left">
         <span class="status-orb" aria-hidden="true"></span>
         <div>
-          <div class="alert-kicker">Status lereng</div>
-          <div class="alert-headline" aria-live="polite">
+          <div class="alert-kicker">System status</div>
+          <div class="alert-headline" role="status">
             <span id="globalStatusBadge" class="status-pill status-normal">NORMAL</span>
-            <span id="globalStatusDesc">Deviasi lereng di semua sektor di bawah ambang waspada.</span>
+            <span id="globalStatusDesc">All channels are below the prototype warning threshold.</span>
           </div>
         </div>
       </div>
       <div class="alert-banner-right">
-        <div class="threshold-legend" aria-label="Ambang prototipe">
-          <span class="threshold-label">Ambang prototipe</span>
+        <div class="threshold-legend" aria-label="Prototype thresholds">
+          <span class="threshold-label">Prototype thresholds</span>
           <span class="leg normal">Normal &lt; 2°</span>
-          <span class="leg waspada">Waspada 2°–&lt;5°</span>
-          <span class="leg bahaya">Bahaya ≥ 5°</span>
+          <span class="leg waspada">Warning 2° to &lt;5°</span>
+          <span class="leg bahaya">Danger ≥5°</span>
         </div>
-        <button id="btnAck" class="btn btn-ack hidden" type="button">Konfirmasi peringatan</button>
+        <button id="btnAck" class="btn btn-ack hidden" type="button">Acknowledge alarm</button>
+        <span id="ackState" class="ack-state" role="status" hidden></span>
       </div>
     </section>
 
-    <div class="monitor-grid">
-      <div class="channel-rack">
+    <div class="view-tools" id="channelTools" hidden>
+      <label for="channelSelect">Selected channel</label>
+      <select id="channelSelect"></select>
+    </div>
+
+    <section class="operator-view" id="monitoring" data-operator-view aria-labelledby="overviewHeading">
+      <div class="view-heading">
+        <h2 id="overviewHeading" tabindex="-1">Overview</h2>
+      </div>
       <div class="card sector-card">
         <div class="card-header">
           <div>
-            <h2>Kanal sensor</h2>
+            <h2>Sensor channels</h2>
           </div>
         </div>
+        <p class="muted">Select a channel to see its readings and trends.</p>
         <div id="nodeCards" class="node-list"></div>
       </div>
+      <section class="card kpi-card" aria-labelledby="powerHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="powerHeading">Transmission activity</h2>
+            <p class="muted">All channels</p>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Sensor cycles</span>
+            <strong class="kpi-val" id="kpiTotalCycles">0</strong>
+          </div>
+          <div class="kpi-box accent-blue">
+            <span class="kpi-label">Packets sent</span>
+            <strong class="kpi-val" id="kpiTxSent">0</strong>
+          </div>
+          <div class="kpi-box accent-green">
+            <span class="kpi-label">Cycles without TX</span>
+            <strong class="kpi-val" id="kpiTxSaved">0</strong>
+          </div>
+          <div class="kpi-box accent-emerald">
+            <span class="kpi-label">Cycles without TX (%)</span>
+            <strong class="kpi-val" id="kpiPowerSavedPct">0%</strong>
+          </div>
+        </div>
+      </section>
+
+    </section>
+
+    <section class="operator-view" id="channel" data-operator-view aria-labelledby="channelHeading">
+      <div class="view-heading">
+        <h2 id="channelHeading" tabindex="-1">Channel detail</h2>
+      </div>
+      <div class="monitor-grid">
       <div class="card gauge-card">
         <div class="card-header">
           <div>
-            <h2>Pembacaan lereng</h2>
-            <p class="muted" id="selectedNodeTitle">RAIL-NODE-01 (KM 12+400 Sektor A)</p>
+            <h2>Slope readings</h2>
+            <p class="muted" id="selectedNodeTitle">RAIL-NODE-01 (KM 12+400 Sector A)</p>
           </div>
           <span id="nodeStatusPill" class="status-pill status-normal">NORMAL</span>
         </div>
 
         <div class="instrument-reading">
           <div class="reading-display">
-            <span>Deviasi sudut (Δ)</span>
+            <span>Angular deviation (Δ)</span>
             <strong id="detailDelta">0.00°</strong>
           </div>
           <div class="slope-diagram">
@@ -114,65 +158,38 @@
         <div class="gauge-stats">
           <div><span>Pitch</span><strong id="detailPitch">0.00°</strong></div>
           <div><span>Roll</span><strong id="detailRoll">0.00°</strong></div>
-          <div><span>TX terakhir</span><strong id="detailLastTx">-</strong></div>
+          <div><span>Last transmission</span><strong id="detailLastTx">-</strong></div>
         </div>
       </div>
 
-      </div>
       <div class="card chart-card">
         <div class="card-header">
           <div>
-            <h2>Tren telemetri</h2>
-            <p class="muted">Titik menandai paket yang terkirim.</p>
+            <h2>Telemetry trends</h2>
+            <p class="muted">Dots mark transmitted readings. Latest samples appear on the right.</p>
           </div>
         </div>
         <div class="canvas-stack">
           <div class="canvas-box">
-            <div class="canvas-label">Deviasi sudut lereng <span>Δ°</span></div>
-            <canvas id="tiltChart" role="img" aria-label="Grafik deviasi sudut lereng dan ambang peringatan prototipe" width="760" height="165"></canvas>
+            <div class="canvas-label">Slope deviation <span>Δ°</span></div>
+            <canvas id="tiltChart" role="img" aria-label="Slope deviation and prototype thresholds" width="760" height="165"></canvas>
           </div>
           <div class="canvas-box">
-            <div class="canvas-label">Tegangan superkapasitor <span>V</span></div>
-            <canvas id="vcapChart" role="img" aria-label="Grafik tegangan superkapasitor" width="760" height="135"></canvas>
+            <div class="canvas-label">Supercapacitor voltage <span>V</span></div>
+            <canvas id="vcapChart" role="img" aria-label="Supercapacitor voltage trend" width="760" height="135"></canvas>
           </div>
         </div>
       </div>
     </div>
 
-      <!-- POWER SAVING ANALYTICS -->
-      <section class="card kpi-card" aria-labelledby="powerHeading">
-        <div class="card-header">
-          <div>
-            <h2 id="powerHeading">Aktivitas transmisi</h2>
-            <p class="muted">Gabungan seluruh sektor</p>
-          </div>
-        </div>
-        <div class="kpi-grid">
-          <div class="kpi-box">
-            <span class="kpi-label">Siklus sensor</span>
-            <strong class="kpi-val" id="kpiTotalCycles">0</strong>
-          </div>
-          <div class="kpi-box accent-blue">
-            <span class="kpi-label">Paket terkirim</span>
-            <strong class="kpi-val" id="kpiTxSent">0</strong>
-          </div>
-          <div class="kpi-box accent-green">
-            <span class="kpi-label">Siklus tanpa TX</span>
-            <strong class="kpi-val" id="kpiTxSaved">0</strong>
-          </div>
-          <div class="kpi-box accent-emerald">
-            <span class="kpi-label">Persentase tanpa TX</span>
-            <strong class="kpi-val" id="kpiPowerSavedPct">0%</strong>
-          </div>
-        </div>
-      </section>
+    </section>
 
     <!-- HARDWARE COMPONENT PIPELINE FLOW -->
-    <section class="card pipeline-card" id="perangkat">
+    <section class="card pipeline-card" id="perangkat" data-operator-view aria-labelledby="diagnosticsHeading">
       <div class="card-header">
         <div>
-          <h2>Alur daya dan telemetri</h2>
-          <p class="muted">Energi getaran mengisi superkapasitor untuk pembacaan sensor dan transmisi.</p>
+          <h2 id="diagnosticsHeading" tabindex="-1">Device diagnostics</h2>
+          <p class="muted">Power and radio status for the selected channel.</p>
         </div>
         <div class="tx-live-indicator" id="txPulseBadge">
           <span class="dot"></span>
@@ -186,27 +203,27 @@
           <div class="pipe-step">ENERGY HARVESTER</div>
           <div class="pipe-title">Vibration Harvester</div>
           <div class="pipe-metric"><span id="valHarvestPower">14.2</span> <small>mW</small></div>
-          <div class="pipe-sub" id="subHarvester">Panen getaran rel aktif</div>
+          <div class="pipe-sub" id="subHarvester">Harvesting track vibrations</div>
         </div>
 
         <div class="pipe-arrow" id="arrow1" aria-hidden="true"></div>
 
         <!-- 2. Superkapasitor -->
         <div class="pipe-node" id="pipeSupercap">
-          <div class="pipe-step">SUPERKAPASITOR</div>
-          <div class="pipe-title">Penyimpan Daya</div>
+          <div class="pipe-step">SUPERCAPACITOR</div>
+          <div class="pipe-title">Energy storage</div>
           <div class="pipe-metric"><span id="valVcap">4.35</span> <small>V</small></div>
           <div class="cap-bar-wrap">
             <div class="cap-bar-fill" id="capBarFill" style="width: 79%"></div>
           </div>
-          <div class="pipe-sub" id="subSupercap">Kapasitas 79% (Aman)</div>
+          <div class="pipe-sub" id="subSupercap">Capacity 79% (TX ready)</div>
         </div>
 
         <div class="pipe-arrow" id="arrow2" aria-hidden="true"></div>
 
         <!-- 3. Mikrokontroler -->
         <div class="pipe-node" id="pipeMcu">
-          <div class="pipe-step">MIKROKONTROLER</div>
+          <div class="pipe-step">MICROCONTROLLER</div>
           <div class="pipe-title">ESP32 Ultra-Low-Power</div>
           <div class="pipe-metric"><span id="valMcuMode">SLEEP</span></div>
           <div class="pipe-sub" id="subMcu">Wake-on-Motion / 10s RTC</div>
@@ -217,7 +234,7 @@
         <!-- 4. Accelerometer -->
         <div class="pipe-node" id="pipeAccel">
           <div class="pipe-step">ACCELEROMETER</div>
-          <div class="pipe-title">MPU6050 · Inklinasi lereng</div>
+          <div class="pipe-title">MPU6050 · Slope inclination</div>
           <div class="pipe-metric"><span id="valDeltaTilt">0.15</span><small>° Δ</small></div>
           <div class="pipe-sub" id="subAccel">Pitch: 0.10° | Roll: -0.11°</div>
         </div>
@@ -229,22 +246,22 @@
           <div class="pipe-step">TRANSMITTER MODULE</div>
           <div class="pipe-title">LoRa / Wi-Fi RF</div>
           <div class="pipe-metric"><span id="valTxState">OFF</span></div>
-          <div class="pipe-sub" id="subTx">Terkirim hanya jika Δ ≥ 0.75°</div>
+          <div class="pipe-sub" id="subTx">TX on threshold or status change</div>
         </div>
       </div>
     </section>
 
     <!-- HARDWARE SIMULATOR PANEL -->
-    <section class="card simulator-card" id="simulator">
+    <section class="card simulator-card" id="simulator" data-operator-view aria-labelledby="simulatorHeading">
       <div class="card-header">
         <div>
-          <h2>Simulator sensor</h2>
-          <p class="muted">Atur input node terpilih untuk menguji peringatan dan transmisi.</p>
+          <h2 id="simulatorHeading" tabindex="-1">Sensor simulator</h2>
+          <p class="muted">Adjust the selected channel to test alarm and transmission behavior.</p>
         </div>
         <div class="sim-controls-inline">
           <label class="toggle-wrap">
             <input type="checkbox" id="simAutoTick" checked />
-            <span>Jalankan simulasi berkala</span>
+            <span>Run periodic simulation</span>
           </label>
         </div>
       </div>
@@ -252,13 +269,13 @@
       <div class="sim-grid">
         <div class="sim-slider-box">
           <div class="slider-top">
-            <label for="simPitchSlider">Pitch lereng</label>
+            <label for="simPitchSlider">Slope pitch</label>
             <strong id="simPitchVal">0.00°</strong>
           </div>
           <input type="range" id="simPitchSlider" min="-10" max="10" step="0.1" value="0" />
 
           <div class="slider-top">
-            <label for="simRollSlider">Roll lereng</label>
+            <label for="simRollSlider">Slope roll</label>
             <strong id="simRollVal">0.00°</strong>
           </div>
           <input type="range" id="simRollSlider" min="-10" max="10" step="0.1" value="0" />
@@ -266,35 +283,35 @@
 
         <div class="sim-slider-box">
           <div class="slider-top">
-            <label for="simVibSlider">Daya dari getaran</label>
-            <strong id="simVibVal">Sedang (14 mW)</strong>
+            <label for="simVibSlider">Harvested power</label>
+            <strong id="simVibVal">Medium (14 mW)</strong>
           </div>
           <input type="range" id="simVibSlider" min="0" max="30" step="1" value="14" />
 
           <div class="slider-top">
-            <label for="simDeadbandSlider">Deadband transmisi</label>
+            <label for="simDeadbandSlider">Transmission deadband</label>
             <strong id="simDeadbandVal">0.75°</strong>
           </div>
           <input type="range" id="simDeadbandSlider" min="0.2" max="2.0" step="0.05" value="0.75" />
         </div>
 
         <div class="sim-presets">
-          <div class="presets-title">Skenario uji</div>
+          <div class="presets-title">Test scenarios</div>
           <div class="preset-btns">
             <button type="button" class="btn btn-preset normal" data-pitch="0.2" data-roll="-0.1" data-vib="18">
-              Getaran lintasan
+              Track vibration
             </button>
             <button type="button" class="btn btn-preset subtle" data-pitch="0.4" data-roll="0.2" data-vib="16">
-              Perubahan kecil
+              Small change
             </button>
             <button type="button" class="btn btn-preset waspada" data-pitch="2.8" data-roll="1.1" data-vib="12">
-              Lereng · Waspada
+              Slope warning
             </button>
             <button type="button" class="btn btn-preset bahaya" data-pitch="6.8" data-roll="-3.2" data-vib="8">
-              Lereng · Bahaya
+              Slope danger
             </button>
             <button type="button" class="btn btn-preset reset" id="btnResetBaseline">
-              Reset sudut ke 0°
+              Reset to 0°
             </button>
           </div>
         </div>
@@ -302,26 +319,26 @@
     </section>
 
     <!-- Riwayat telemetri -->
-    <section class="card" id="riwayat">
+    <section class="card" id="riwayat" data-operator-view aria-labelledby="eventsHeading">
       <div class="card-header">
         <div>
-          <h2>Log transmisi</h2>
-          <p class="muted">Riwayat paket dan perubahan status per sektor.</p>
+          <h2 id="eventsHeading" tabindex="-1">Event log</h2>
+          <p class="muted">Transmission records and status changes by channel.</p>
         </div>
-        <button id="btnClearLogs" class="btn btn-ghost" type="button">Bersihkan log</button>
+        <button id="btnClearLogs" class="btn btn-ghost" type="button">Clear log</button>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Waktu</th>
+              <th>Time</th>
               <th>Node ID</th>
-              <th>Lokasi Sektor</th>
+              <th>Sector</th>
               <th>Pitch / Roll</th>
-              <th>Deviasi (Δ°)</th>
-              <th>Superkapasitor</th>
-              <th>Peringatan</th>
-              <th>Alasan Transmisi</th>
+              <th>Deviation (Δ°)</th>
+              <th>Supercapacitor</th>
+              <th>Status</th>
+              <th>TX reason</th>
             </tr>
           </thead>
           <tbody id="logTableBody"></tbody>
