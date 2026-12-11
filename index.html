@@ -40,6 +40,7 @@
 
     <nav class="section-nav" aria-label="Operator views">
       <a href="#monitoring" data-view-link>Overview</a>
+      <a href="#route-map" data-view-link>Route map</a>
       <a href="#channel" data-view-link>Channel detail</a>
       <a href="#perangkat" data-view-link>Diagnostics</a>
       <a href="#riwayat" data-view-link>Event log</a>
@@ -90,6 +91,7 @@
           <div>
             <h2>Sensor channels</h2>
           </div>
+          <a class="btn route-action" href="#route-map">View route map</a>
         </div>
         <p class="muted">Select a channel to see its readings and trends.</p>
         <div id="nodeCards" class="node-list"></div>
@@ -123,6 +125,42 @@
 
     </section>
 
+    <section class="operator-view" id="route-map" data-operator-view aria-labelledby="routeHeading">
+      <div class="view-heading">
+        <h2 id="routeHeading" tabindex="-1">West Java route map</h2>
+        <p class="muted">Ciganea to Leles via Padalarang and Bandung. Schematic, not to scale.</p>
+      </div>
+      <div class="route-workspace">
+        <div class="card route-board">
+          <div class="card-header">
+            <div>
+              <h3>Rail corridor</h3>
+              <p class="muted">Select a module to inspect its readings.</p>
+            </div>
+            <div class="route-legend" aria-label="Map legend">
+              <span><i class="route-station-icon" aria-hidden="true"></i> Station</span>
+              <span><i class="route-module-icon" aria-hidden="true"></i> Simulated module</span>
+            </div>
+          </div>
+          <div id="routeCorridors" class="route-corridors"></div>
+        </div>
+        <aside class="card route-inspector" aria-labelledby="moduleHeading">
+          <h3 id="moduleHeading" tabindex="-1">Selected module</h3>
+          <div class="module-readout">
+            <span id="routeModuleId" class="module-id"></span>
+            <p id="routeModuleLocation"></p>
+            <span id="routeModuleStatus" class="status-pill"></span>
+            <dl>
+              <div><dt>Slope deviation</dt><dd id="routeModuleDelta"></dd></div>
+              <div><dt>Supercapacitor</dt><dd id="routeModuleVoltage"></dd></div>
+            </dl>
+          </div>
+          <a class="btn route-action" id="routeModuleDetails" href="#channel">Open channel detail</a>
+          <p class="muted">Module locations are simulated. No field installation is implied.</p>
+        </aside>
+      </div>
+    </section>
+
     <section class="operator-view" id="channel" data-operator-view aria-labelledby="channelHeading">
       <div class="view-heading">
         <h2 id="channelHeading" tabindex="-1">Channel detail</h2>
@@ -132,7 +170,7 @@
         <div class="card-header">
           <div>
             <h2>Slope readings</h2>
-            <p class="muted" id="selectedNodeTitle">RAIL-NODE-01 (KM 12+400 Sector A)</p>
+            <p class="muted" id="selectedNodeTitle">WJ-01 (Ciganea – Sukatani)</p>
           </div>
           <span id="nodeStatusPill" class="status-pill status-normal">NORMAL</span>
         </div>

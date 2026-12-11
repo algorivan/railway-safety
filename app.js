@@ -10,6 +10,32 @@
   const THRESHOLD_BAHAYA  = 5.0;
   const MAX_HISTORY       = 45;
   const MAX_LOGS          = 80;
+  // Railway Manager route topology, with intermediate stations from DJKA's timetable.
+  // The module IDs and readings below belong to the local simulation.
+  const ROUTE_CORRIDORS = [
+    {
+      name: 'Ciganea – Padalarang',
+      stations: ['Ciganea', 'Sukatani', 'Plered', 'Cikadongdong', 'Rendeh', 'Maswati', 'Sasaksaat', 'Cilame', 'Padalarang'],
+    },
+    {
+      name: 'Padalarang – Cicalengka',
+      stations: ['Padalarang', 'Gadobangkong', 'Cimahi', 'Cimindi', 'Andir', 'Bandung', 'Cikudapateuh', 'Kiaracondong', 'Gedebage', 'Cimekar', 'Rancaekek', 'Haurpugur', 'Cicalengka'],
+    },
+    {
+      name: 'Cicalengka – Leles',
+      stations: ['Cicalengka', 'Nagreg', 'Lebakjero', 'Leles'],
+    },
+  ];
+
+  const ROUTE_MODULES = [
+    { id: 'WJ-01', from: 'Ciganea', to: 'Sukatani', vcap: 4.35, pitch: 0.10, roll: -0.11 },
+    { id: 'WJ-02', from: 'Plered', to: 'Cikadongdong', vcap: 4.62, pitch: 0.18, roll: 0.09 },
+    { id: 'WJ-03', from: 'Sasaksaat', to: 'Cilame', vcap: 4.10, pitch: -0.15, roll: 0.12 },
+    { id: 'WJ-04', from: 'Cicalengka', to: 'Nagreg', vcap: 4.24, pitch: 0.24, roll: 0.08 },
+    { id: 'WJ-05', from: 'Nagreg', to: 'Lebakjero', vcap: 4.46, pitch: -0.22, roll: 0.11 },
+    { id: 'WJ-06', from: 'Lebakjero', to: 'Leles', vcap: 4.38, pitch: 0.12, roll: -0.08 },
+  ].map((module) => ({ ...module, location: `${module.from} – ${module.to}` }));
+
   const STATUS_LABELS = { NORMAL: 'Normal', WASPADA: 'Warning', BAHAYA: 'Danger' };
   const operatorViews = [...document.querySelectorAll('[data-operator-view]')];
   const viewLinks = [...document.querySelectorAll('[data-view-link]')];
@@ -38,16 +64,15 @@
     soundEnabled: true,
     acknowledgedDanger: false,
     activeDangerIds: new Set(),
-    selectedNodeId: 'RAIL-NODE-01',
+    selectedNodeId: ROUTE_MODULES[0].id,
+    selectedRouteModuleId: ROUTE_MODULES[0].id,
     deadband: 0.75,
     simHarvesterMw: 14,
     simTargetPitch: 0.0,
     simTargetRoll: 0.0,
-    nodes: {
-      'RAIL-NODE-01': createDefaultNode('RAIL-NODE-01', 'KM 12+400 Sector A', 4.35, 0.10, -0.11),
-      'RAIL-NODE-02': createDefaultNode('RAIL-NODE-02', 'KM 15+100 Bridge B', 4.62, 0.18, 0.09),
-      'RAIL-NODE-03': createDefaultNode('RAIL-NODE-03', 'KM 18+750 Cutting C', 4.10, -0.15, 0.12),
-    },
+    nodes: Object.fromEntries(ROUTE_MODULES.map(({ id, location, vcap, pitch, roll }) => [
+      id, createDefaultNode(id, location, vcap, pitch, roll),
+    ])),
     logs: [],
   };
 
@@ -467,13 +492,99 @@
 
   function renderChannelSelect() {
     const nodes = Object.values(state.nodes);
-    if (channelSelect.options.length !== nodes.length) {
+    if (channelSelect.options.length !== nodes.length || nodes.some((node, index) => channelSelect.options[index].value !== node.id)) {
       channelSelect.replaceChildren(...nodes.map((node) => new Option(node.id, node.id)));
     }
     channelSelect.value = state.selectedNodeId;
   }
 
   channelSelect.addEventListener('change', () => selectChannel(state.nodes[channelSelect.value]));
+
+  const routePins = new Map();
+
+  function buildRouteMap() {
+    const corridors = document.getElementById('routeCorridors');
+
+    for (const corridor of ROUTE_CORRIDORS) {
+      const section = document.createElement('section');
+      section.className = 'route-corridor';
+      const heading = document.createElement('h4');
+      heading.textContent = corridor.name;
+      const viewport = document.createElement('div');
+      viewport.className = 'route-scroll';
+      viewport.tabIndex = 0;
+      viewport.setAttribute('role', 'region');
+      viewport.setAttribute('aria-label', `${corridor.name} station sequence`);
+      const track = document.createElement('ol');
+      track.className = corridor.stations.length > 10 ? 'route-track dense-track' : 'route-track';
+      track.style.setProperty('--station-count', corridor.stations.length);
+
+      for (const [index, station] of corridor.stations.entries()) {
+        const stop = document.createElement('li');
+        const label = document.createElement('span');
+        label.className = 'route-stop-label';
+        label.textContent = station;
+        stop.append(label);
+
+        const module = ROUTE_MODULES.find(({ from, to }) => from === station && to === corridor.stations[index + 1]);
+        if (module) {
+          const pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'route-module';
+          pin.textContent = module.id;
+          pin.addEventListener('click', () => {
+            state.selectedRouteModuleId = module.id;
+            renderRouteMap();
+            if (window.matchMedia('(max-width: 760px)').matches) {
+              document.getElementById('moduleHeading').focus();
+            }
+          });
+          routePins.set(module.id, pin);
+          stop.append(pin);
+        }
+
+        track.append(stop);
+      }
+
+      viewport.append(track);
+      section.append(heading, viewport);
+      corridors.append(section);
+    }
+  }
+
+  function renderRouteMap() {
+    for (const module of ROUTE_MODULES) {
+      const pin = routePins.get(module.id);
+      const node = state.nodes[module.id];
+      const status = node ? (STATUS_LABELS[node.status] ?? node.status) : 'No telemetry';
+      pin.className = node ? `route-module status-${node.status.toLowerCase()}` : 'route-module';
+      const label = `${module.id}, ${module.location}, ${status}`;
+      if (pin.getAttribute('aria-label') !== label) pin.setAttribute('aria-label', label);
+      pin.setAttribute('aria-pressed', String(module.id === state.selectedRouteModuleId));
+    }
+
+    const module = ROUTE_MODULES.find(({ id }) => id === state.selectedRouteModuleId);
+    const node = state.nodes[module.id];
+    const status = document.getElementById('routeModuleStatus');
+    status.className = node ? `status-pill status-${node.status.toLowerCase()}` : 'status-pill status-normal';
+    const values = {
+      routeModuleId: module.id,
+      routeModuleLocation: module.location,
+      routeModuleStatus: node ? (STATUS_LABELS[node.status] ?? node.status) : 'No telemetry',
+      routeModuleDelta: node ? `${node.delta.toFixed(2)}°` : '—',
+      routeModuleVoltage: node ? `${node.vcap.toFixed(2)} V` : '—',
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const output = document.getElementById(id);
+      if (output.textContent !== value) output.textContent = value;
+    }
+    document.getElementById('routeModuleDetails').hidden = !node;
+  }
+
+  document.getElementById('routeModuleDetails').addEventListener('click', () => {
+    const node = state.nodes[state.selectedRouteModuleId];
+    if (node) selectChannel(node);
+  });
 
   function renderKpis() {
     const all = Object.values(state.nodes);
@@ -658,6 +769,7 @@
     renderPipeline();
     renderNodeList();
     renderChannelSelect();
+    renderRouteMap();
     renderKpis();
     renderGauge();
     renderCharts();
@@ -679,6 +791,7 @@
       el.connText.textContent = 'Live telemetry';
 
       if (data.nodes && Object.keys(data.nodes).length > 0) {
+        state.nodes = {};
         Object.entries(data.nodes).forEach(([k, v]) => {
           state.nodes[k] = {
             ...createDefaultNode(k, v.loc || 'Slope sector', v.vcap || 4.2, v.pitch || 0, v.roll || 0),
@@ -686,6 +799,12 @@
             history: v.history || createDefaultNode(k, v.loc, v.vcap, v.pitch, v.roll).history,
           };
         });
+        if (!state.nodes[state.selectedNodeId]) state.selectedNodeId = Object.keys(state.nodes)[0];
+        const node = state.nodes[state.selectedNodeId];
+        state.simTargetPitch = node.pitch;
+        state.simTargetRoll = node.roll;
+        syncSlidersFromState();
+        el.simAutoTick.checked = false;
       }
       if (Array.isArray(data.logs)) {
         state.logs = data.logs;
@@ -812,8 +931,8 @@
   // Inisialisasi awal
   pushLog({
     time: new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }),
-    id: 'RAIL-NODE-01',
-    loc: 'KM 12+400 Sector A',
+    id: ROUTE_MODULES[0].id,
+    loc: ROUTE_MODULES[0].location,
     pitch: '0.10',
     roll: '-0.11',
     delta: '0.15',
@@ -822,6 +941,7 @@
     reason: 'BOOT_INIT',
   });
   syncSlidersFromState();
+  buildRouteMap();
   showOperatorView();
   renderAll();
   window.addEventListener('hashchange', () => showOperatorView(true));
