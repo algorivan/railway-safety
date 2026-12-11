@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAILSAFE-EH | Pemantauan Kemiringan Rel</title>
+  <title>RAILSAFE-EH | Deteksi Kemiringan Lereng</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,23 +12,16 @@
     <!-- HEADER -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">
+        <div class="brand-badge" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19h16M6 15l2-10h8l2 10M8 15v4M16 15v4M9 11h6M9.5 7h5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M9 14l2-3 2 2 2-3"/>
           </svg>
         </div>
         <div>
           <div class="brand-title">RAILSAFE<span>-EH</span></div>
-          <p class="brand-subtitle">Pemantauan jalur rel</p>
+          <p class="brand-subtitle">Deteksi lereng di koridor rel</p>
         </div>
       </div>
-
-    <nav class="section-nav" aria-label="Bagian dashboard">
-      <a href="#monitoring">Pemantauan</a>
-      <a href="#perangkat">Perangkat</a>
-      <a href="#simulator">Simulator</a>
-      <a href="#riwayat">Riwayat</a>
-    </nav>
 
       <div class="topbar-actions">
         <div id="connBadge" class="conn-badge offline" title="Status koneksi ke server backend">
@@ -45,26 +38,34 @@
       </div>
     </header>
 
+    <nav class="section-nav" aria-label="Bagian dashboard">
+      <a href="#monitoring">Pemantauan</a>
+      <a href="#perangkat">Perangkat</a>
+      <a href="#simulator">Simulator</a>
+      <a href="#riwayat">Riwayat</a>
+    </nav>
+
     <main id="monitoring">
       <div class="page-intro">
-        <h1>Pemantauan kemiringan rel</h1>
-        <p>Kemiringan, tegangan sensor, dan riwayat transmisi per sektor.</p>
+        <h1>Deteksi kemiringan lereng</h1>
+        <p>Pantau deviasi sudut lereng dan status sensor per sektor.</p>
       </div>
 
     <!-- Status keseluruhan -->
-    <section id="alertBanner" class="alert-banner status-normal" aria-label="Status jaringan sensor">
+    <section id="alertBanner" class="alert-banner status-normal" aria-label="Status pemantauan lereng">
       <div class="alert-banner-left">
         <span class="status-orb" aria-hidden="true"></span>
         <div>
-          <div class="alert-kicker">Status jaringan</div>
+          <div class="alert-kicker">Status lereng</div>
           <div class="alert-headline" aria-live="polite">
             <span id="globalStatusBadge" class="status-pill status-normal">NORMAL</span>
-            <span id="globalStatusDesc">Pembacaan semua sektor di bawah ambang waspada.</span>
+            <span id="globalStatusDesc">Deviasi lereng di semua sektor di bawah ambang waspada.</span>
           </div>
         </div>
       </div>
       <div class="alert-banner-right">
-        <div class="threshold-legend">
+        <div class="threshold-legend" aria-label="Ambang prototipe">
+          <span class="threshold-label">Ambang prototipe</span>
           <span class="leg normal">Normal &lt; 2°</span>
           <span class="leg waspada">Waspada 2°–&lt;5°</span>
           <span class="leg bahaya">Bahaya ≥ 5°</span>
@@ -74,57 +75,50 @@
     </section>
 
     <div class="monitor-grid">
-      <!-- TRACK SECTORS / NODES -->
+      <div class="channel-rack">
       <div class="card sector-card">
         <div class="card-header">
           <div>
-            <h2>Sektor jalur</h2>
-
+            <h2>Kanal sensor</h2>
           </div>
         </div>
         <div id="nodeCards" class="node-list"></div>
       </div>
-
-      <!-- RAIL TRACK TILT GAUGE -->
       <div class="card gauge-card">
         <div class="card-header">
           <div>
-            <h2>Kemiringan rel</h2>
+            <h2>Pembacaan lereng</h2>
             <p class="muted" id="selectedNodeTitle">RAIL-NODE-01 (KM 12+400 Sektor A)</p>
           </div>
           <span id="nodeStatusPill" class="status-pill status-normal">NORMAL</span>
         </div>
 
-        <div class="rail-svg-wrap">
-          <svg id="railGaugeSvg" viewBox="0 0 360 220" class="rail-svg" aria-hidden="true">
-            <path d="M48 175H312M180 52V189" fill="none" stroke="#9f98a5" stroke-dasharray="4 5"/>
-            <path d="M88 156A94 94 0 0 1 272 156" fill="none" stroke="#cbc5cf" stroke-width="1"/>
-            <path d="M180 79v10m-47 3 5 8m-39 27 8 5m120-40-5 8m39 27-8 5" fill="none" stroke="#8d8494"/>
-            <text x="180" y="68" text-anchor="middle" font-size="11" fill="#62596a">0°</text>
-            <g id="railAssembly" transform="rotate(0 180 175)">
-              <rect x="88" y="169" width="184" height="12" rx="2" fill="#49404f"/>
-              <path d="M107 136h34v5h-12v22h12v6h-34v-6h12v-22h-12zM219 136h34v5h-12v22h12v6h-34v-6h12v-22h-12z" fill="#49404f"/>
-              <rect x="161" y="151" width="38" height="18" rx="2" fill="#d9ed8f" stroke="#49404f"/>
-              <text x="180" y="163" text-anchor="middle" font-size="9" fill="#29232e" font-weight="700">IMU</text>
-              <g id="obstacleMarker" opacity="0">
-                <path d="M180 98 164 126h32z" fill="#a33b37"/>
-                <text x="180" y="122" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">!</text>
+        <div class="instrument-reading">
+          <div class="reading-display">
+            <span>Deviasi sudut (Δ)</span>
+            <strong id="detailDelta">0.00°</strong>
+          </div>
+          <div class="slope-diagram">
+            <svg viewBox="0 0 290 130" class="slope-svg" aria-hidden="true">
+              <path d="M18 108h254M145 14v96" class="reference-line"/>
+              <g id="slopeAssembly" transform="rotate(0 145 73)">
+                <path class="slope-fill" d="M18 98h42l68-32h26l50-37h68v84H18Z"/>
+                <path class="terrain-line" d="M18 98h42l68-32h26l50-37h68"/>
+                <path class="terrain-line" d="M47 104h27l62-28h23l51-36h42M104 101l40-17h21l49-34h23"/>
+                <rect class="sensor-block" x="129" y="49" width="32" height="17" rx="1"/>
+                <text x="145" y="61" text-anchor="middle" class="sensor-label">IMU</text>
               </g>
-              <circle cx="180" cy="175" r="3" fill="#d9ed8f"/>
-            </g>
-            <text id="svgAngleText" x="180" y="207" text-anchor="middle" fill="#322837" font-size="21" font-weight="700">Δ 0.00°</text>
-          </svg>
+            </svg>
+          </div>
         </div>
-
         <div class="gauge-stats">
           <div><span>Pitch</span><strong id="detailPitch">0.00°</strong></div>
           <div><span>Roll</span><strong id="detailRoll">0.00°</strong></div>
-          <div><span>Deviasi (Δ)</span><strong id="detailDelta">0.00°</strong></div>
           <div><span>TX terakhir</span><strong id="detailLastTx">-</strong></div>
         </div>
       </div>
 
-      <!-- REAL-TIME DUAL CHART -->
+      </div>
       <div class="card chart-card">
         <div class="card-header">
           <div>
@@ -134,8 +128,8 @@
         </div>
         <div class="canvas-stack">
           <div class="canvas-box">
-            <div class="canvas-label">Deviasi kemiringan <span>Δ°</span></div>
-            <canvas id="tiltChart" role="img" aria-label="Grafik deviasi kemiringan dan ambang peringatan" width="760" height="165"></canvas>
+            <div class="canvas-label">Deviasi sudut lereng <span>Δ°</span></div>
+            <canvas id="tiltChart" role="img" aria-label="Grafik deviasi sudut lereng dan ambang peringatan prototipe" width="760" height="165"></canvas>
           </div>
           <div class="canvas-box">
             <div class="canvas-label">Tegangan superkapasitor <span>V</span></div>
@@ -223,7 +217,7 @@
         <!-- 4. Accelerometer -->
         <div class="pipe-node" id="pipeAccel">
           <div class="pipe-step">ACCELEROMETER</div>
-          <div class="pipe-title">MPU6050 Kemiringan</div>
+          <div class="pipe-title">MPU6050 · Inklinasi lereng</div>
           <div class="pipe-metric"><span id="valDeltaTilt">0.15</span><small>° Δ</small></div>
           <div class="pipe-sub" id="subAccel">Pitch: 0.10° | Roll: -0.11°</div>
         </div>
@@ -258,13 +252,13 @@
       <div class="sim-grid">
         <div class="sim-slider-box">
           <div class="slider-top">
-            <label for="simPitchSlider">Kemiringan pitch</label>
+            <label for="simPitchSlider">Pitch lereng</label>
             <strong id="simPitchVal">0.00°</strong>
           </div>
           <input type="range" id="simPitchSlider" min="-10" max="10" step="0.1" value="0" />
 
           <div class="slider-top">
-            <label for="simRollSlider">Kemiringan roll</label>
+            <label for="simRollSlider">Roll lereng</label>
             <strong id="simRollVal">0.00°</strong>
           </div>
           <input type="range" id="simRollSlider" min="-10" max="10" step="0.1" value="0" />
@@ -288,16 +282,16 @@
           <div class="presets-title">Skenario uji</div>
           <div class="preset-btns">
             <button type="button" class="btn btn-preset normal" data-pitch="0.2" data-roll="-0.1" data-vib="18">
-              Kereta melintas
+              Getaran lintasan
             </button>
             <button type="button" class="btn btn-preset subtle" data-pitch="0.4" data-roll="0.2" data-vib="16">
               Perubahan kecil
             </button>
             <button type="button" class="btn btn-preset waspada" data-pitch="2.8" data-roll="1.1" data-vib="12">
-              Pergeseran · Waspada
+              Lereng · Waspada
             </button>
             <button type="button" class="btn btn-preset bahaya" data-pitch="6.8" data-roll="-3.2" data-vib="8">
-              Pergeseran · Bahaya
+              Lereng · Bahaya
             </button>
             <button type="button" class="btn btn-preset reset" id="btnResetBaseline">
               Reset sudut ke 0°

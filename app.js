@@ -131,9 +131,7 @@
 
     selectedNodeTitle: document.getElementById('selectedNodeTitle'),
     nodeStatusPill: document.getElementById('nodeStatusPill'),
-    railAssembly: document.getElementById('railAssembly'),
-    obstacleMarker: document.getElementById('obstacleMarker'),
-    svgAngleText: document.getElementById('svgAngleText'),
+    slopeAssembly: document.getElementById('slopeAssembly'),
     detailPitch: document.getElementById('detailPitch'),
     detailRoll: document.getElementById('detailRoll'),
     detailDelta: document.getElementById('detailDelta'),
@@ -165,7 +163,7 @@
   function applyIncomingPacket(pkt, fromBackend = false) {
     const id = pkt.id || 'RAIL-NODE-01';
     if (!state.nodes[id]) {
-      state.nodes[id] = createDefaultNode(id, pkt.loc || 'Sektor Rel Baru', pkt.vcap || 4.0, pkt.pitch || 0, pkt.roll || 0);
+      state.nodes[id] = createDefaultNode(id, pkt.loc || 'Sektor Lereng Baru', pkt.vcap || 4.0, pkt.pitch || 0, pkt.roll || 0);
     }
     const node = state.nodes[id];
     const pitch = Number(pkt.pitch ?? node.pitch);
@@ -345,7 +343,7 @@
         .filter((n) => n.status === 'BAHAYA')
         .map((n) => `${n.id} (${n.loc})`)
         .join(', ');
-      description = `Ambang bahaya terlampaui di ${dangerNodes}.`;
+      description = `Deviasi lereng mencapai ambang bahaya di ${dangerNodes}.`;
       el.btnAck.classList.toggle('hidden', state.acknowledgedDanger);
       playDangerBeep();
     } else if (worst === 'WASPADA') {
@@ -353,10 +351,10 @@
         .filter((n) => n.status === 'WASPADA')
         .map((n) => `${n.id} (${n.loc})`)
         .join(', ');
-      description = `Ambang waspada terlampaui di ${warnNodes}.`;
+      description = `Deviasi lereng mencapai ambang waspada di ${warnNodes}.`;
       el.btnAck.classList.add('hidden');
     } else {
-      description = 'Pembacaan semua sektor di bawah ambang waspada.';
+      description = 'Deviasi lereng di semua sektor di bawah ambang waspada.';
       el.btnAck.classList.add('hidden');
     }
     if (el.globalStatusDesc.textContent !== description) el.globalStatusDesc.textContent = description;
@@ -454,9 +452,7 @@
     el.nodeStatusPill.textContent = node.status;
 
     const visualAngle = Math.max(-25, Math.min(25, node.pitch * 2.2));
-    el.railAssembly.setAttribute('transform', `rotate(${visualAngle.toFixed(1)} 180 175)`);
-    el.obstacleMarker.setAttribute('opacity', node.status === 'BAHAYA' ? '1' : '0');
-    el.svgAngleText.textContent = `Δ ${node.delta.toFixed(2)}°`;
+    el.slopeAssembly.setAttribute('transform', `rotate(${visualAngle.toFixed(1)} 145 73)`);
 
     el.detailPitch.textContent = `${node.pitch.toFixed(2)}°`;
     el.detailRoll.textContent = `${node.roll.toFixed(2)}°`;
@@ -488,7 +484,7 @@
 
   function drawSampleGrid(ctx, x, y, width, height) {
     ctx.beginPath();
-    ctx.strokeStyle = '#46404f';
+    ctx.strokeStyle = '#344840';
     ctx.lineWidth = 1;
     for (let tick = 0; tick <= 8; tick += 1) {
       const tickX = x + (tick / 8) * width;
@@ -519,12 +515,12 @@
     // Garis ambang batas
     drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_BAHAYA), '#ff9690', '5° Bahaya');
     drawHLine(ctx, padL, padL + plotW, yOf(THRESHOLD_WASPADA), '#f3c780', '2° Waspada');
-    drawHLine(ctx, padL, padL + plotW, yOf(0), '#81788a', '0°');
+    drawHLine(ctx, padL, padL + plotW, yOf(0), '#64786b', '0°');
 
     if (history.length < 2) return;
 
     ctx.beginPath();
-    ctx.strokeStyle = '#d9ed8f';
+    ctx.strokeStyle = '#eeb967';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -541,7 +537,7 @@
       const y = yOf(pt.delta);
       ctx.beginPath();
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff9690' : pt.delta >= THRESHOLD_WASPADA ? '#f3c780' : '#d9ed8f';
+      ctx.fillStyle = pt.delta >= THRESHOLD_BAHAYA ? '#ff9690' : pt.delta >= THRESHOLD_WASPADA ? '#f3c780' : '#eeb967';
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1.2;
@@ -559,12 +555,12 @@
     const yOf = (v) => padT + plotH - ((Math.min(maxV, Math.max(minV, v)) - minV) / (maxV - minV)) * plotH;
 
     drawSampleGrid(ctx, padL, padT, plotW, plotH);
-    drawHLine(ctx, padL, padL + plotW, yOf(5.0), '#81788a', '5.0V');
+    drawHLine(ctx, padL, padL + plotW, yOf(5.0), '#64786b', '5.0V');
     drawHLine(ctx, padL, padL + plotW, yOf(2.6), '#f3c780', '2.6V Min TX');
 
     if (history.length < 2) return;
     ctx.beginPath();
-    ctx.strokeStyle = '#bda7e6';
+    ctx.strokeStyle = '#a9d7bb';
     ctx.lineWidth = 2.2;
     history.forEach((pt, idx) => {
       const x = padL + ((MAX_HISTORY - history.length + idx) / (MAX_HISTORY - 1)) * plotW;
@@ -584,7 +580,7 @@
     ctx.moveTo(x1, y);
     ctx.lineTo(x2, y);
     ctx.stroke();
-    ctx.fillStyle = '#d1c8d8';
+    ctx.fillStyle = '#c3d5ca';
     ctx.font = '11px Consolas, monospace';
     ctx.fillText(label, 3, y + 4);
     ctx.restore();
@@ -639,7 +635,7 @@
       if (data.nodes && Object.keys(data.nodes).length > 0) {
         Object.entries(data.nodes).forEach(([k, v]) => {
           state.nodes[k] = {
-            ...createDefaultNode(k, v.loc || 'Sektor Rel', v.vcap || 4.2, v.pitch || 0, v.roll || 0),
+            ...createDefaultNode(k, v.loc || 'Sektor Lereng', v.vcap || 4.2, v.pitch || 0, v.roll || 0),
             ...v,
             history: v.history || createDefaultNode(k, v.loc, v.vcap, v.pitch, v.roll).history,
           };

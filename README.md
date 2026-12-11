@@ -1,6 +1,6 @@
 # RAILSAFE-EH
 
-Dashboard pemantauan kemiringan rel dengan tampilan industrial PCB. Dashboard menampilkan status per sektor, tren kemiringan dan tegangan superkapasitor, aktivitas transmisi, simulator sensor, serta log yang dapat diunduh sebagai CSV.
+Konsol deteksi kemiringan lereng di koridor rel dengan tampilan panel mikrokontroler industrial. Deviasi sudut lereng dihitung dari pembacaan pitch dan roll sensor. Ambang 2° dan 5° adalah ambang prototipe. Dashboard menampilkan status per sektor, tren kemiringan dan tegangan superkapasitor, aktivitas transmisi, simulator sensor, serta log yang dapat diunduh sebagai CSV.
 
 ## Menjalankan proyek
 
