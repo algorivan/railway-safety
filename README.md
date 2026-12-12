@@ -1,25 +1,30 @@
-# RAILSAFE-EH
+# RAILSAFE-EH — DAOP 2 Bandung Slope Telemetry Console
 
-Konsol deteksi kemiringan lereng di koridor rel dengan tampilan panel mikrokontroler industrial. Deviasi sudut lereng dihitung dari pembacaan pitch dan roll sensor. Ambang 2° dan 5° adalah ambang prototipe. Dashboard menampilkan status per sektor, tren kemiringan dan tegangan superkapasitor, aktivitas transmisi, simulator sensor, serta log yang dapat diunduh sebagai CSV.
+Single-page industrial microcontroller dashboard for monitoring railway slope inclination along **PT KAI Operational Region 2 (DAOP 2 Bandung)**.
 
-## Struktur antarmuka operator
+## 1. Interface Architecture
 
-Tampilan berbahasa Inggris memiliki enam layar: **Overview**, **Route map**, **Channel detail**, **Diagnostics**, **Event log**, dan **Simulator**. Status sistem tetap tersedia di setiap layar. Saat bahaya dikonfirmasi, indikator tetap aktif hingga pembacaan kembali di bawah ambang. Bahaya di kanal baru memerlukan konfirmasi ulang.
+- **Primary Monitoring Screen (`index.html`)**: Displays an interactive HTML5 canvas map of the DAOP 2 Bandung railway network alongside live telemetry readouts and the active sensor module register.
+- **Expand/Collapse Navbar Drawers**: Secondary tools open inside a collapsible workspace drawer directly above the status bar without leaving the monitoring screen (`01 Channel Inspector`, `02 MCU Pipeline`, `03 Sensor Simulator`, `04 Event Log`, `05 Thresholds & Standards`). Press `Esc` or click the active navbar item again to collapse.
+- **Persistent Safety Status Strip**: Shows corridor-level status (`NORMAL`, `CAUTION`, `ALARM`) using redundant text, shape, and color encoding (IEC 60073 / ISA-101 principles). Acknowledged alarms remain visibly active until readings fall below the prototype alarm limit (`5.00°`).
 
-Hierarki tampilan dan navigasi mengacu pada prinsip [ISA-101.01-2015](https://www.isa.org/standard/isa-101-01). Penerapan ini terbatas pada desain antarmuka prototipe dan belum melalui penilaian kesesuaian formal.
+## 2. DAOP 2 Bandung Geospatial Data
 
-## Peta rute Jawa Barat
+- **Map Projection & Corridor Geometry**: Adapted from the [Railway Manager](https://github.com/algorivan/railway-manager) isometric canvas map (`src/sim/javaData.ts`, `src/game/isoProjection.ts`, `src/game/trackSpline.ts`, `src/game/worldTextures.ts`).
+- **Network Coverage**: 38 stations and 37 route blocks (`petak rute`) spanning Cibungur (`KM 91+643`) – Purwakarta – Padalarang – Bandung – Cicalengka – Nagreg – Lebakjero – Leles – Cibatu – Cipeundeuy – Cirahayu – Tasikmalaya – Ciamis – Banjar – Langen (`KM 321+726`), plus the Cibatu – Garut branch.
+- **Sensor Module Placements**: Eight prototype slope monitoring nodes (`SN-01` to `SN-03` on the northern Purwakarta – Padalarang mountain corridor; `CH-01` to `CH-05` on the eastern Cicalengka – Cirahayu mountain corridor). Placements and thresholds (`2.00°` caution, `5.00°` alarm) are for prototype evaluation and do not certify field installation.
 
-Buka **Route map** untuk melihat skema Ciganea–Padalarang–Bandung–Cicalengka–Leles. Enam modul WJ-01 hingga WJ-06 merupakan penempatan simulasi di ruas antarestasiun. Penanda membuka ringkasan status dan tautan ke detail kanal. Skema tidak berskala dan tidak menetapkan titik pemasangan di lapangan.
+## 3. Language & Formatting Standards
 
-Topologi dasar diadaptasi dari [Railway Manager](https://github.com/algorivan/railway-manager/blob/7a9c651f838aa64f1232cff946d8c62078af32a6/src/sim/javaData.ts). Urutan stasiun antara dilengkapi dari [Gapeka Jawa, KP DJKA 116 Tahun 2026](https://djka.kemenhub.go.id/uploads/202611/KP%20DJKA%20116%20TAHUN%202026%20GAPEKA%20JAWA.pdf#page=27).
+- **ISO/IEC Directives, Part 2**: Consistent English technical terminology, SI units (`V`, `mW`, `mA`, `km/h`, `m`), ISO 8601 timestamps (`YYYY-MM-DD HH:MM:SS UTC+07:00`), and unambiguous normative phrasing (`shall`, `should`, `may`).
+- **ISO 24495 (Plain Language)**: Short, direct active-voice copy structured for rapid operator comprehension.
 
-## Menjalankan proyek
+## 4. Running & Live Telemetry
 
-Buka `index.html` di browser untuk menjalankan simulasi lokal. Frontend menggunakan HTML, CSS, dan JavaScript tanpa proses build atau dependensi tambahan.
+Open `index.html` directly in any modern browser to run the built-in local ESP32 deadband simulation (zero build steps or external runtime dependencies).
 
-## Telemetri langsung
-
-Untuk menghubungkan perangkat, sajikan ketiga file frontend dari origin yang sama dengan backend RAILSAFE-EH. Frontend membaca status awal dari `GET /api/state` dan menerima pembaruan melalui `GET /api/stream` (Server-Sent Events). Simulator dapat mengirim paket uji menggunakan `POST /api/telemetry` saat terhubung. Gunakan mode lokal saat ingin menguji simulator tanpa mengirim data ke backend.
-
-Repo ini berisi frontend. Layanan backend dan firmware disediakan oleh proyek perangkat yang terpisah.
+When served from the same origin as the RAILSAFE backend, the dashboard automatically connects to:
+- `GET /api/state` — Initial sensor states and event history
+- `GET /api/stream` — Server-Sent Events (SSE) live telemetry stream
+- `POST /api/telemetry` — Simulator packet injection
+- `POST /api/logs/clear` — Event log reset
