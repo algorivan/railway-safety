@@ -78,7 +78,8 @@
         </button>
         <button type="button" class="nav-pill" data-drawer="simulator" aria-expanded="false" aria-controls="drawerHost">
           <span class="nav-num mono">03</span>
-          <span>Sensor Simulator</span>
+          <span>Energy &amp; Sensor Sim</span>
+          <span id="simVerdictNavPill" class="pill-count mono">203%</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
         <button type="button" class="nav-pill" data-drawer="gapeka" aria-expanded="false" aria-controls="drawerHost">
@@ -251,35 +252,230 @@
             </div>
           </div>
 
-          <!-- 03: SENSOR SIMULATOR -->
+          <!-- 03: INTEGRATED ENERGY DEMAND, HARVESTING & SLOPE SIMULATOR -->
           <div id="panel-simulator" class="drawer-panel" hidden>
-            <div class="sim-grid">
-              <div class="sub-card sim-col">
-                <div class="slider-head"><label for="simPitchSlider">Pitch angle</label><strong id="simPitchVal" class="mono">0.00°</strong></div>
-                <input type="range" id="simPitchSlider" min="-10" max="10" step="0.1" value="0" />
-                <div class="slider-head"><label for="simRollSlider">Roll angle</label><strong id="simRollVal" class="mono">0.00°</strong></div>
-                <input type="range" id="simRollSlider" min="-10" max="10" step="0.1" value="0" />
+            <!-- Multi-Use-Case Preset Ribbon -->
+            <div class="sim-usecase-bar" role="toolbar" aria-label="Energy and slope use-case presets">
+              <span class="k-label">USE CASES</span>
+              <div id="simUseCaseBtns" class="usecase-pills"></div>
+              <button type="button" id="btnSyncNodeCorridor" class="kai-btn kai-btn-sm kai-btn-cobalt">Sync Active Node</button>
+            </div>
+
+            <!-- Unified 3-Column Cockpit -->
+            <div class="sim-cockpit">
+              <!-- COL 1: LOCAL CORRIDOR, HARVESTER & SUPERCAPACITOR -->
+              <div class="sub-card sim-pane">
+                <div class="sub-card-head">
+                  <h3>1. Harvest &amp; Storage</h3>
+                  <span id="simCorridorMeta" class="rs-badge rs-cobalt mono">40 KA · 168 min gap</span>
+                </div>
+
+                <div class="field-group">
+                  <label class="k-label" for="simCorridorSelect">DAOP 2 CORRIDOR</label>
+                  <select id="simCorridorSelect" class="kai-select full-w"></select>
+                </div>
+
+                <div class="slider-block">
+                  <div class="slider-head"><label for="simTrainsSlider">Daily trains</label><strong id="simTrainsVal" class="mono">40 KA</strong></div>
+                  <input type="range" id="simTrainsSlider" min="0" max="80" step="1" value="40" />
+                </div>
+
+                <div class="field-group">
+                  <label class="k-label" for="simHarvesterTier">PIEZO HARVESTER TIER</label>
+                  <select id="simHarvesterTier" class="kai-select full-w"></select>
+                </div>
+
+                <div class="slider-block">
+                  <div class="slider-head"><label for="simHarvPowerSlider">Harvester power</label><strong id="simHarvPowerVal" class="mono">193.0 mW</strong></div>
+                  <input type="range" id="simHarvPowerSlider" min="0" max="300" step="1" value="193" />
+                </div>
+
+                <div class="dual-slider-row">
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simVibDurSlider">Effective vib.</label><strong id="simVibDurVal" class="mono">10 s</strong></div>
+                    <input type="range" id="simVibDurSlider" min="2" max="25" step="1" value="10" />
+                  </div>
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simEtaSlider">Efficiency η</label><strong id="simEtaVal" class="mono">70%</strong></div>
+                    <input type="range" id="simEtaSlider" min="30" max="95" step="5" value="70" />
+                  </div>
+                </div>
+
+                <div class="dual-slider-row">
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simCapSlider">Supercap C</label><strong id="simCapVal" class="mono">1.00 F</strong></div>
+                    <input type="range" id="simCapSlider" min="0.25" max="5.0" step="0.25" value="1.0" />
+                  </div>
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simLeakSlider">Leakage</label><strong id="simLeakVal" class="mono">0 µW</strong></div>
+                    <input type="range" id="simLeakSlider" min="0" max="50" step="5" value="0" />
+                  </div>
+                </div>
               </div>
 
-              <div class="sub-card sim-col">
-                <div class="slider-head"><label for="simVibSlider">Harvester power</label><strong id="simVibVal" class="mono">14 mW</strong></div>
-                <input type="range" id="simVibSlider" min="0" max="30" step="1" value="14" />
-                <div class="slider-head"><label for="simDeadbandSlider">TX deadband</label><strong id="simDeadbandVal" class="mono">0.75°</strong></div>
-                <input type="range" id="simDeadbandSlider" min="0.2" max="2.0" step="0.05" value="0.75" />
+              <!-- COL 2: DEMAND DUTY CYCLE, RADIO & SLOPE FAULT INJECTOR -->
+              <div class="sub-card sim-pane">
+                <div class="sub-card-head">
+                  <h3>2. Load Duty Cycle &amp; Slope</h3>
+                  <span id="simStageRatio" class="rs-badge rs-neutral mono">1 TX = 68 reads</span>
+                </div>
+
+                <div class="field-group">
+                  <span class="k-label">PAPER SCENARIO</span>
+                  <div class="seg-group full-seg" id="simScenarioBtns" role="group" aria-label="Operating scenario">
+                    <button type="button" class="seg-btn" data-scen="A">A</button>
+                    <button type="button" class="seg-btn" data-scen="B">B</button>
+                    <button type="button" class="seg-btn" data-scen="C">C</button>
+                    <button type="button" class="seg-btn active" data-scen="D">D</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span class="k-label">RADIO MODULE</span>
+                  <div class="seg-group full-seg" id="simRadioBtns" role="group" aria-label="Radio communication module">
+                    <button type="button" class="seg-btn active" data-radio="wifi">Wi-Fi</button>
+                    <button type="button" class="seg-btn" data-radio="lora">LoRa 920</button>
+                    <button type="button" class="seg-btn" data-radio="nbiot">NB-IoT</button>
+                  </div>
+                </div>
+
+                <div class="dual-slider-row">
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simReadIntSlider">Read period</label><strong id="simReadIntVal" class="mono">60 s</strong></div>
+                    <input type="range" id="simReadIntSlider" min="5" max="180" step="5" value="60" />
+                  </div>
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simTxIntSlider">TX period</label><strong id="simTxIntVal" class="mono">60 min</strong></div>
+                    <input type="range" id="simTxIntSlider" min="1" max="120" step="1" value="60" />
+                  </div>
+                </div>
+
+                <div class="dual-slider-row">
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simEventTxSlider">Alert TX</label><strong id="simEventTxVal" class="mono">0 daily</strong></div>
+                    <input type="range" id="simEventTxSlider" min="0" max="48" step="1" value="0" />
+                  </div>
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simDeadbandSlider">Deadband</label><strong id="simDeadbandVal" class="mono">0.75°</strong></div>
+                    <input type="range" id="simDeadbandSlider" min="0.2" max="2.0" step="0.05" value="0.75" />
+                  </div>
+                </div>
+
+                <div class="sim-divider"></div>
+
+                <div class="sub-card-head compact-head">
+                  <span class="k-label">SLOPE &amp; VIBRATION GATE</span>
+                  <div class="badge-row">
+                    <span id="simFilterBadge" class="rs-badge rs-normal mono">GATE PASS</span>
+                    <span id="simConfirmBadge" class="rs-badge rs-cobalt mono">3× OK</span>
+                  </div>
+                </div>
+
+                <div class="dual-slider-row">
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simPitchSlider">Pitch</label><strong id="simPitchVal" class="mono">0.00°</strong></div>
+                    <input type="range" id="simPitchSlider" min="-10" max="10" step="0.1" value="0" />
+                  </div>
+                  <div class="slider-block">
+                    <div class="slider-head"><label for="simRollSlider">Roll</label><strong id="simRollVal" class="mono">0.00°</strong></div>
+                    <input type="range" id="simRollSlider" min="-10" max="10" step="0.1" value="0" />
+                  </div>
+                </div>
+
+                <div class="slider-block">
+                  <div class="slider-head"><label for="simNoiseSlider">Rail shock noise</label><strong id="simNoiseVal" class="mono">0.01 g</strong></div>
+                  <input type="range" id="simNoiseSlider" min="0" max="0.12" step="0.01" value="0.01" />
+                </div>
+
+                <div class="preset-wrap">
+                  <button type="button" class="kai-btn kai-btn-sm btn-preset" data-pitch="0.2" data-roll="-0.1">Normal</button>
+                  <button type="button" class="kai-btn kai-btn-sm kai-btn-orange btn-preset" data-pitch="2.8" data-roll="1.1">Caution ≥ 2.00°</button>
+                  <button type="button" class="kai-btn kai-btn-sm kai-btn-danger btn-preset" data-pitch="6.8" data-roll="-3.2">Alarm ≥ 5.00°</button>
+                  <button type="button" class="kai-btn kai-btn-sm" id="btnResetBaseline">Reset</button>
+                </div>
+
                 <label class="kai-check">
                   <input type="checkbox" id="simAutoTick" checked />
-                  <span>Periodic cycle (2.2 s)</span>
+                  <span>Live node telemetry cycle (2.2 s)</span>
                 </label>
               </div>
 
-              <div class="sub-card sim-col">
-                <div class="k-label">TEST SCENARIOS</div>
-                <div class="preset-wrap">
-                  <button type="button" class="kai-btn btn-preset" data-pitch="0.2" data-roll="-0.1" data-vib="18">Normal</button>
-                  <button type="button" class="kai-btn btn-preset" data-pitch="0.4" data-roll="0.2" data-vib="16">Minor shift</button>
-                  <button type="button" class="kai-btn kai-btn-orange btn-preset" data-pitch="2.8" data-roll="1.1" data-vib="12">Caution ≥ 2.00°</button>
-                  <button type="button" class="kai-btn kai-btn-danger btn-preset" data-pitch="6.8" data-roll="-3.2" data-vib="8">Alarm ≥ 5.00°</button>
-                  <button type="button" class="kai-btn" id="btnResetBaseline">Reset 0.00°</button>
+              <!-- COL 3: 24-HOUR ENERGY BALANCE, VOLTAGE TRACE & SCENARIO MATRIX -->
+              <div class="sub-card sim-pane sim-results-pane">
+                <div class="sub-card-head">
+                  <h3>3. 24-Hour Energy Balance</h3>
+                  <span id="simVerdictBadge" class="status-chip status-normal">SELF-SUSTAINING</span>
+                </div>
+
+                <div class="energy-kpi-grid">
+                  <div class="ekpi-tile">
+                    <span class="k-label">COVERAGE</span>
+                    <strong id="simKpiCoverage" class="mono text-emerald">203%</strong>
+                  </div>
+                  <div class="ekpi-tile">
+                    <span class="k-label">HARVEST</span>
+                    <strong id="simKpiHarvest" class="mono text-cobalt">54.0 J</strong>
+                  </div>
+                  <div class="ekpi-tile">
+                    <span class="k-label">DEMAND</span>
+                    <strong id="simKpiDemand" class="mono">26.6 J</strong>
+                  </div>
+                  <div class="ekpi-tile">
+                    <span class="k-label">AUTONOMY</span>
+                    <strong id="simKpiAutonomy" class="mono">8.1 h</strong>
+                  </div>
+                  <div class="ekpi-tile">
+                    <span class="k-label">MIN CAP</span>
+                    <strong id="simKpiMinCap" class="mono">0.34 F</strong>
+                  </div>
+                  <div class="ekpi-tile">
+                    <span class="k-label">USABLE CAP</span>
+                    <strong id="simKpiUsableCap" class="mono">9.00 J</strong>
+                  </div>
+                </div>
+
+                <!-- Stacked Demand Breakdown Bar -->
+                <div class="demand-bar-card">
+                  <div class="demand-bar-head">
+                    <span class="k-label">DAILY LOAD SPLIT</span>
+                    <div class="badge-row mono small-legend">
+                      <span id="simSplitRead" class="text-cobalt">Read 10.5 J</span>
+                      <span id="simSplitTx" class="text-orange">TX 11.9 J</span>
+                      <span id="simSplitSleep" class="text-emerald">Sleep 4.3 J</span>
+                    </div>
+                  </div>
+                  <div class="stacked-bar" aria-label="Daily energy demand composition">
+                    <div id="barRead" class="sbar-seg sbar-read" style="width: 39%"></div>
+                    <div id="barTx" class="sbar-seg sbar-tx" style="width: 45%"></div>
+                    <div id="barSleep" class="sbar-seg sbar-sleep" style="width: 16%"></div>
+                  </div>
+                </div>
+
+                <!-- 24-Hour Supercapacitor Voltage Trace Canvas -->
+                <div class="chart-box energy-chart-box">
+                  <div class="chart-head">
+                    <span>Supercapacitor 24 h voltage (3.5 V–5.5 V)</span>
+                    <span id="simTraceSummary" class="mono">Min 4.92 V · Spill 25.6 J</span>
+                  </div>
+                  <canvas id="energyBalanceChart" width="640" height="148" role="img" aria-label="24-hour supercapacitor voltage and train harvest balance chart"></canvas>
+                </div>
+
+                <!-- Scenario A-D Matrix -->
+                <div class="matrix-wrap">
+                  <table class="kai-table compact-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Scen.</th>
+                        <th scope="col">Read</th>
+                        <th scope="col">TX</th>
+                        <th scope="col">Demand</th>
+                        <th scope="col">Coverage</th>
+                        <th scope="col">Holdover</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="simMatrixBody"></tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -366,8 +562,8 @@
                 </ul>
               </div>
               <div class="sub-card">
-                <h3>3. DAOP 2 &amp; GAPEKA 2025 Data</h3>
-                <p class="std-text">Station coordinates, spline topology, and cartographic relief follow the Railway Manager isometric canvas map. Train numbers and station timings reflect GAPEKA 2025 schedules across DAOP 2 Bandung.</p>
+                <h3>3. Paper Energy Model &amp; Local Data</h3>
+                <p class="std-text">Energy equations follow the 2026 RAILSAFE study (3.3 V rail, 44 mA × 50 ms read = 7.26 mJ, 150 mA × 1 s Wi-Fi TX = 495 mJ, 15 µA sleep, 193 mW Min et al. 2023 harvester at 10 s × 70% = 1.35 J per train, 1 F supercapacitor 5.5–3.5 V = 9.0 J). Corridor geometry and GAPEKA 2025/2026 trains match DAOP 2 Bandung.</p>
               </div>
             </div>
           </div>
@@ -527,6 +723,7 @@
   </div>
 
   <script src="daop2-data.js"></script>
+  <script src="energy-engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1444,41 +1444,153 @@ button, input, select {
   border-color: var(--cobalt);
 }
 
-/* 03: Simulator */
-.sim-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.2fr;
-  gap: 10px;
+/* 03: Integrated Energy & Sensor Simulator Cockpit */
+.sim-usecase-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  background: var(--paper);
+  border: 1px solid var(--rule-soft);
+  border-radius: 11px;
 }
 
-.sim-col {
+.usecase-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.usecase-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.usecase-btn:hover {
+  background: var(--cobalt-soft);
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+}
+
+.usecase-btn.active {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 90, 156, 0.24);
+}
+
+.usecase-btn .uc-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.usecase-btn.active .uc-tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.sim-cockpit {
+  display: grid;
+  grid-template-columns: 295px 310px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.sim-pane {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.full-w {
+  width: 100%;
+}
+
+.full-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 100%;
+}
+
+.slider-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dual-slider-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .slider-head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.78rem;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.74rem;
   font-weight: 700;
 }
 
 .slider-head strong {
   color: var(--cobalt);
+  font-size: 0.73rem;
 }
 
 input[type="range"] {
   width: 100%;
+  margin: 0;
   accent-color: var(--cobalt);
   cursor: pointer;
+}
+
+.sim-divider {
+  height: 1px;
+  background: var(--rule-soft);
+  margin: 2px 0;
+}
+
+.compact-head {
+  margin-bottom: 0;
 }
 
 .kai-check {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
@@ -1488,8 +1600,93 @@ input[type="range"] {
 .preset-wrap {
   display: flex;
   flex-wrap: wrap;
+  gap: 5px;
+}
+
+.energy-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 4px;
+}
+
+.ekpi-tile {
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.ekpi-tile strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.demand-bar-card {
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-radius: 10px;
+}
+
+.demand-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.small-legend {
+  font-size: 0.7rem;
+  font-weight: 700;
+  gap: 10px;
+}
+
+.stacked-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  border: 1px solid var(--rule-soft);
+}
+
+.sbar-seg {
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
+.sbar-read { background: var(--cobalt); }
+.sbar-tx { background: var(--kai-orange); }
+.sbar-sleep { background: var(--emerald); }
+
+.energy-chart-box canvas {
+  height: 146px;
+}
+
+.matrix-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule-soft);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.compact-table th,
+.compact-table td {
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+
+.compact-table tbody tr.active-scen {
+  background: var(--cobalt-soft);
+  font-weight: 700;
 }
 
 /* 04 & 05: Tables */
@@ -1596,8 +1793,13 @@ input[type="range"] {
   }
 
   .inspector-grid,
-  .standards-grid {
+  .standards-grid,
+  .sim-cockpit {
     grid-template-columns: 1fr;
+  }
+
+  .energy-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .block-bar {
@@ -1607,9 +1809,12 @@ input[type="range"] {
 
 @media (max-width: 820px) {
   .telemetry-rail,
-  .charts-grid,
-  .sim-grid {
+  .charts-grid {
     grid-template-columns: 1fr;
+  }
+
+  .energy-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .kpi-row {

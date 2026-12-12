@@ -11,7 +11,8 @@
   'use strict';
 
   const DATA = window.RAILSAFE_DAOP2;
-  if (!DATA) return;
+  const ENERGY = window.RAILSAFE_ENERGY;
+  if (!DATA || !ENERGY) return;
 
   const THRESHOLD_CAUTION = 2.0;
   const THRESHOLD_ALARM = 5.0;
@@ -40,7 +41,7 @@
   const DRAWER_META = {
     inspector: { code: '01', title: 'Channel Inspector' },
     pipeline:  { code: '02', title: 'MCU Pipeline' },
-    simulator: { code: '03', title: 'Sensor Simulator' },
+    simulator: { code: '03', title: 'Energy & Sensor Simulator' },
     gapeka:    { code: '04', title: 'GAPEKA 2025 Traffic' },
     log:       { code: '05', title: 'Event Log' },
     standards: { code: '06', title: 'Thresholds & Standards' },
@@ -245,7 +246,7 @@
   }
 
   function calcDelta(pitch, roll) {
-    return Number(Math.sqrt(pitch * pitch + roll * roll).toFixed(2));
+    return ENERGY.evaluateSlopeVector(pitch, roll, 0).deltaDeg;
   }
 
   function evalStatus(delta) {
@@ -254,8 +255,10 @@
     return 'NORMAL';
   }
 
+  // Paper Section 4.4.4 usable supercapacitor window: 5.5 V down to 3.5 V -> E = 0.5*C*(V^2 - 3.5^2)
   function vcapToPercent(vcap) {
-    return Math.max(0, Math.min(100, Math.round(((Number(vcap) - 2.0) / 3.5) * 100)));
+    const v = Math.max(3.5, Math.min(5.5, Number(vcap) || 3.5));
+    return Math.max(0, Math.min(100, Math.round(((v * v - 12.25) / (30.25 - 12.25)) * 100)));
   }
 
   // -------------------- APPLICATION STATE --------------------
@@ -309,9 +312,13 @@
     selectedBlockId: 'BLK-CCL-NG',
     selectedTrainNumber: null,
     deadband: 0.75,
-    simHarvesterMw: 14,
     simTargetPitch: 0.12,
     simTargetRoll: -0.08,
+    simVibNoiseG: 0.01,
+    activeUseCaseId: 'paper_nagreg',
+    energyCfg: { ...ENERGY.DEFAULT_CONFIG },
+    energyResult: null,
+    harvestedTrainKeys: new Set(),
     nodes: Object.fromEntries(DATA.SENSOR_MODULES.map((m) => [m.id, createDefaultNode(m)])),
     logs: [],
   };
@@ -425,16 +432,63 @@
     pipeAccel: document.getElementById('pipeAccel'),
     pipeTx: document.getElementById('pipeTx'),
 
-    simAutoTick: document.getElementById('simAutoTick'),
-    simPitchSlider: document.getElementById('simPitchSlider'),
-    simRollSlider: document.getElementById('simRollSlider'),
-    simVibSlider: document.getElementById('simVibSlider'),
+    simVerdictNavPill: document.getElementById('simVerdictNavPill'),
+    simUseCaseBtns: document.getElementById('simUseCaseBtns'),
+    btnSyncNodeCorridor: document.getElementById('btnSyncNodeCorridor'),
+    simCorridorMeta: document.getElementById('simCorridorMeta'),
+    simCorridorSelect: document.getElementById('simCorridorSelect'),
+    simTrainsSlider: document.getElementById('simTrainsSlider'),
+    simTrainsVal: document.getElementById('simTrainsVal'),
+    simHarvesterTier: document.getElementById('simHarvesterTier'),
+    simHarvPowerSlider: document.getElementById('simHarvPowerSlider'),
+    simHarvPowerVal: document.getElementById('simHarvPowerVal'),
+    simVibDurSlider: document.getElementById('simVibDurSlider'),
+    simVibDurVal: document.getElementById('simVibDurVal'),
+    simEtaSlider: document.getElementById('simEtaSlider'),
+    simEtaVal: document.getElementById('simEtaVal'),
+    simCapSlider: document.getElementById('simCapSlider'),
+    simCapVal: document.getElementById('simCapVal'),
+    simLeakSlider: document.getElementById('simLeakSlider'),
+    simLeakVal: document.getElementById('simLeakVal'),
+
+    simStageRatio: document.getElementById('simStageRatio'),
+    simScenarioBtns: [...document.querySelectorAll('#simScenarioBtns .seg-btn')],
+    simRadioBtns: [...document.querySelectorAll('#simRadioBtns .seg-btn')],
+    simReadIntSlider: document.getElementById('simReadIntSlider'),
+    simReadIntVal: document.getElementById('simReadIntVal'),
+    simTxIntSlider: document.getElementById('simTxIntSlider'),
+    simTxIntVal: document.getElementById('simTxIntVal'),
+    simEventTxSlider: document.getElementById('simEventTxSlider'),
+    simEventTxVal: document.getElementById('simEventTxVal'),
     simDeadbandSlider: document.getElementById('simDeadbandSlider'),
-    simPitchVal: document.getElementById('simPitchVal'),
-    simRollVal: document.getElementById('simRollVal'),
-    simVibVal: document.getElementById('simVibVal'),
     simDeadbandVal: document.getElementById('simDeadbandVal'),
+    simFilterBadge: document.getElementById('simFilterBadge'),
+    simConfirmBadge: document.getElementById('simConfirmBadge'),
+    simPitchSlider: document.getElementById('simPitchSlider'),
+    simPitchVal: document.getElementById('simPitchVal'),
+    simRollSlider: document.getElementById('simRollSlider'),
+    simRollVal: document.getElementById('simRollVal'),
+    simNoiseSlider: document.getElementById('simNoiseSlider'),
+    simNoiseVal: document.getElementById('simNoiseVal'),
+    simAutoTick: document.getElementById('simAutoTick'),
     btnResetBaseline: document.getElementById('btnResetBaseline'),
+
+    simVerdictBadge: document.getElementById('simVerdictBadge'),
+    simKpiCoverage: document.getElementById('simKpiCoverage'),
+    simKpiHarvest: document.getElementById('simKpiHarvest'),
+    simKpiDemand: document.getElementById('simKpiDemand'),
+    simKpiAutonomy: document.getElementById('simKpiAutonomy'),
+    simKpiMinCap: document.getElementById('simKpiMinCap'),
+    simKpiUsableCap: document.getElementById('simKpiUsableCap'),
+    simSplitRead: document.getElementById('simSplitRead'),
+    simSplitTx: document.getElementById('simSplitTx'),
+    simSplitSleep: document.getElementById('simSplitSleep'),
+    barRead: document.getElementById('barRead'),
+    barTx: document.getElementById('barTx'),
+    barSleep: document.getElementById('barSleep'),
+    simTraceSummary: document.getElementById('simTraceSummary'),
+    energyBalanceChart: document.getElementById('energyBalanceChart'),
+    simMatrixBody: document.getElementById('simMatrixBody'),
 
     gapekaClockBadge: document.getElementById('gapekaClockBadge'),
     gapekaModeBadge: document.getElementById('gapekaModeBadge'),
@@ -466,6 +520,7 @@
       el.drawerHost.dataset.open = 'true';
       if (next === 'inspector') requestAnimationFrame(() => renderCharts());
       if (next === 'gapeka') renderGapekaTable();
+      if (next === 'simulator') requestAnimationFrame(() => renderEnergyChart());
     } else {
       el.drawerHost.dataset.open = 'false';
     }
@@ -760,15 +815,27 @@
     const node = state.nodes[state.selectedNodeId];
     if (!node) return;
 
-    const jitterP = forcePitch !== null ? 0 : Math.random() * 0.14 - 0.07;
-    const jitterR = forceRoll !== null ? 0 : Math.random() * 0.14 - 0.07;
+    // Paper Section 4.2: vibration rejection gate (| ||a|| - 1 g | > 0.05 g)
+    const vecCheck = ENERGY.evaluateSlopeVector(state.simTargetPitch, state.simTargetRoll, state.simVibNoiseG);
+    if (vecCheck.vibrationRejected && forcePitch === null) {
+      renderEnergySimulator();
+      return;
+    }
+
+    const jitterP = forcePitch !== null ? 0 : Math.random() * 0.12 - 0.06;
+    const jitterR = forceRoll !== null ? 0 : Math.random() * 0.12 - 0.06;
     const newPitch = Number((state.simTargetPitch + jitterP).toFixed(2));
     const newRoll = Number((state.simTargetRoll + jitterR).toFixed(2));
     const newDelta = calcDelta(newPitch, newRoll);
     const newStatus = evalStatus(newDelta);
 
-    const chargeRate = (state.simHarvesterMw / 30) * 0.045;
-    let nextVcap = Math.min(5.5, node.vcap + chargeRate - 0.004);
+    // Couple node supercapacitor charge rate to active energy simulator harvester & radio model
+    const res = state.energyResult || ENERGY.simulateEnergy(state.energyCfg);
+    const harvPowerMw = state.energyCfg.harvesterPowerMw;
+    const trainsFactor = Math.min(1.5, (state.energyCfg.trainsPerDay || 0) / 40);
+    const chargeDeltaV = trainsFactor > 0 ? Math.min(0.06, (harvPowerMw / 193) * 0.032 * trainsFactor) : 0;
+    const drainDeltaV = Math.max(0.002, (res.demand.totalDayJ / 26.6) * 0.004);
+    let nextVcap = Math.max(3.5, Math.min(5.5, node.vcap + chargeDeltaV - drainDeltaV));
 
     const deltaFromLastTx = Math.max(
       Math.abs(newPitch - node.lastTxPitch),
@@ -777,10 +844,11 @@
     const statusChanged = newStatus !== node.lastTxStatus;
     const tiltChanged = deltaFromLastTx >= state.deadband;
 
-    node.harvestMw = Math.max(0, Number((state.simHarvesterMw + (Math.random() * 1.2 - 0.6)).toFixed(1)));
+    node.harvestMw = trainsFactor > 0 ? Number(harvPowerMw.toFixed(1)) : 0;
 
     if (statusChanged || tiltChanged) {
-      nextVcap = Math.max(2.1, nextVcap - 0.08);
+      const txDropV = state.energyCfg.radioId === 'lora' ? 0.015 : state.energyCfg.radioId === 'nbiot' ? 0.12 : 0.06;
+      nextVcap = Math.max(3.5, nextVcap - txDropV);
       applyIncomingPacket(
         {
           id: node.id,
@@ -1020,6 +1088,26 @@
     if (secBucket !== lastBadgeUpdateSec) {
       lastBadgeUpdateSec = secBucket;
       updateGapekaBadges();
+
+      // Live coupling: when an active GAPEKA train traverses a monitored block, pulse vibration harvest
+      if (state.energyResult && state.energyResult.harvest.perTrainJ > 0) {
+        activeTrainSnapshots.forEach((snap) => {
+          if (!snap.block) return;
+          const mod = DATA.SENSOR_MODULES.find((m) => m.blockId === snap.block.id);
+          if (!mod) return;
+          const key = `${snap.train.number}_${mod.id}_${Math.floor(state.gapekaSimMinutes / 20)}`;
+          if (state.harvestedTrainKeys.has(key)) return;
+          state.harvestedTrainKeys.add(key);
+          const node = state.nodes[mod.id];
+          if (node) {
+            const C = Math.max(0.25, state.energyCfg.capacitanceF || 1.0);
+            const curE = 0.5 * C * Math.max(0, node.vcap * node.vcap - 12.25);
+            const nextE = Math.min(0.5 * C * (30.25 - 12.25), curE + state.energyResult.harvest.perTrainJ);
+            node.vcap = Number(Math.sqrt(12.25 + (2 * nextE) / C).toFixed(2));
+            node.harvestMw = Number(state.energyCfg.harvesterPowerMw.toFixed(1));
+          }
+        });
+      }
     }
 
     // Smooth camera interpolation
@@ -1913,15 +2001,16 @@
     const capPct = vcapToPercent(node.vcap);
 
     el.valHarvestPower.textContent = node.harvestMw.toFixed(1);
-    el.subHarvester.textContent = node.harvestMw > 2 ? 'Active' : 'Standby';
+    el.subHarvester.textContent = node.harvestMw > 2 ? `${state.energyCfg.harvesterTier.toUpperCase()} · Active` : 'Standby';
     el.valVcap.textContent = node.vcap.toFixed(2);
     el.capBarFill.style.width = `${capPct}%`;
-    el.subSupercap.textContent = node.vcap >= 2.6 ? `${capPct}% · TX ready` : `${capPct}% · Charging`;
+    el.subSupercap.textContent = node.vcap >= 3.5 ? `${capPct}% · ${state.energyCfg.capacitanceF.toFixed(2)} F` : `${capPct}% · Low`;
     el.valMcuMode.textContent = node.mcuMode;
-    el.subMcu.textContent = node.txActive ? 'Active TX' : '10 µA · WoM';
+    el.subMcu.textContent = node.txActive ? 'Active TX' : '15 µA · Sleep';
     el.valDeltaTilt.textContent = node.delta.toFixed(2);
     el.subAccel.textContent = `P ${node.pitch.toFixed(2)}° · R ${node.roll.toFixed(2)}°`;
-    el.valTxState.textContent = node.txActive ? 'TX ON' : 'OFF';
+    const radioLabel = ENERGY.RADIO_PROFILES[state.energyCfg.radioId]?.shortLabel || 'Wi-Fi';
+    el.valTxState.textContent = node.txActive ? `${radioLabel} TX` : 'OFF';
     el.subTx.textContent = `Δ ≥ ${state.deadband.toFixed(2)}°`;
 
     const all = Object.values(state.nodes);
@@ -2020,17 +2109,17 @@
       }
     }
 
-    // Vcap chart
+      // Vcap chart
     {
       const { ctx, w, h } = prepareChartCanvas(el.vcapChart);
-      const minV = 2.0, maxV = 5.5;
+      const minV = 3.0, maxV = 5.6;
       const padL = 82, padR = 8, padT = 10, padB = 12;
       const plotW = Math.max(1, w - padL - padR);
       const plotH = Math.max(1, h - padT - padB);
       const yOf = (v) => padT + plotH - ((Math.min(maxV, Math.max(minV, v)) - minV) / (maxV - minV)) * plotH;
 
-      drawChartGuide(ctx, padL, padL + plotW, yOf(5.0), '#cbd5e1', '5.0 V Max');
-      drawChartGuide(ctx, padL, padL + plotW, yOf(2.6), '#ec7d00', '2.6 V TX Min');
+      drawChartGuide(ctx, padL, padL + plotW, yOf(5.5), '#cbd5e1', '5.5 V Max');
+      drawChartGuide(ctx, padL, padL + plotW, yOf(3.5), '#ec7d00', '3.5 V Min');
 
       if (history.length >= 2) {
         ctx.beginPath();
@@ -2084,6 +2173,269 @@
     });
   }
 
+  // -------------------- INTEGRATED ENERGY & SENSOR SIMULATOR --------------------
+  function initEnergySimulatorControls() {
+    // 1. Use-case preset buttons
+    el.simUseCaseBtns.replaceChildren();
+    ENERGY.USE_CASE_PRESETS.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'usecase-btn';
+      btn.dataset.usecaseId = preset.id;
+      btn.innerHTML = `<span></span><span class="uc-tag"></span>`;
+      btn.querySelector('span').textContent = preset.label;
+      btn.querySelector('.uc-tag').textContent = preset.tag;
+      btn.addEventListener('click', () => applyUseCasePreset(preset.id));
+      el.simUseCaseBtns.appendChild(btn);
+    });
+
+    // 2. Local DAOP 2 corridor dropdown
+    el.simCorridorSelect.replaceChildren(
+      ...Object.values(ENERGY.CORRIDOR_PROFILES).map((c) => new Option(c.label, c.id))
+    );
+
+    // 3. Piezoelectric harvester tier dropdown
+    el.simHarvesterTier.replaceChildren(
+      ...Object.values(ENERGY.HARVESTER_TIERS).map((t) => new Option(t.label, t.id))
+    );
+  }
+
+  function applyUseCasePreset(presetId) {
+    const preset = ENERGY.USE_CASE_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    state.activeUseCaseId = preset.id;
+    state.energyCfg = { ...ENERGY.DEFAULT_CONFIG, ...preset.config };
+    state.simTargetPitch = preset.config.pitchDeg;
+    state.simTargetRoll = preset.config.rollDeg;
+    state.simVibNoiseG = preset.config.vibNoiseG ?? 0.01;
+
+    // Also switch active sensor node to match the preset's local DAOP 2 corridor if available
+    const prof = ENERGY.CORRIDOR_PROFILES[state.energyCfg.corridorId];
+    if (prof?.nodeIds?.length && !prof.nodeIds.includes(state.selectedNodeId)) {
+      selectSensorNode(prof.nodeIds[0], false);
+    }
+
+    syncEnergyControlsFromState();
+    runSimulationStep(state.simTargetPitch, state.simTargetRoll);
+    renderEnergySimulator();
+  }
+
+  function syncCorridorFromActiveNode() {
+    const match = Object.values(ENERGY.CORRIDOR_PROFILES).find((p) =>
+      p.nodeIds.includes(state.selectedNodeId)
+    );
+    if (!match) return;
+    state.activeUseCaseId = null;
+    state.energyCfg.corridorId = match.id;
+    state.energyCfg.trainsPerDay = match.trainsPerDay;
+    state.energyCfg.maxGapMin = match.maxGapMin;
+    syncEnergyControlsFromState();
+    renderEnergySimulator();
+  }
+
+  function syncEnergyControlsFromState() {
+    const c = state.energyCfg;
+    el.simCorridorSelect.value = c.corridorId;
+    el.simTrainsSlider.value = c.trainsPerDay;
+    el.simTrainsVal.textContent = `${c.trainsPerDay} KA`;
+
+    el.simHarvesterTier.value = c.harvesterTier;
+    el.simHarvPowerSlider.value = Math.min(300, c.harvesterPowerMw);
+    el.simHarvPowerVal.textContent =
+      c.harvesterPowerMw < 1 ? `${(c.harvesterPowerMw * 1000).toFixed(0)} µW` : `${Number(c.harvesterPowerMw).toFixed(1)} mW`;
+
+    el.simVibDurSlider.value = c.vibDurationS;
+    el.simVibDurVal.textContent = `${c.vibDurationS} s`;
+    el.simEtaSlider.value = c.convEfficiencyPct;
+    el.simEtaVal.textContent = `${c.convEfficiencyPct}%`;
+    el.simCapSlider.value = c.capacitanceF;
+    el.simCapVal.textContent = `${Number(c.capacitanceF).toFixed(2)} F`;
+    el.simLeakSlider.value = c.leakageUw;
+    el.simLeakVal.textContent = `${c.leakageUw} µW`;
+
+    el.simReadIntSlider.value = Math.min(180, c.readIntervalS);
+    el.simReadIntVal.textContent = `${c.readIntervalS} s`;
+    el.simTxIntSlider.value = Math.max(1, Math.min(120, Math.round(c.txIntervalMin)));
+    el.simTxIntVal.textContent = c.txIntervalMin < 1 ? `${Math.round(c.txIntervalMin * 60)} s` : `${Math.round(c.txIntervalMin)} min`;
+    el.simEventTxSlider.value = c.eventTxPerDay;
+    el.simEventTxVal.textContent = `${c.eventTxPerDay} daily`;
+    el.simDeadbandSlider.value = state.deadband;
+    el.simDeadbandVal.textContent = `${state.deadband.toFixed(2)}°`;
+
+    el.simNoiseSlider.value = state.simVibNoiseG;
+    el.simNoiseVal.textContent = `${Number(state.simVibNoiseG).toFixed(2)} g`;
+
+    el.simScenarioBtns.forEach((b) => b.classList.toggle('active', b.dataset.scen === c.scenarioId));
+    el.simRadioBtns.forEach((b) => b.classList.toggle('active', b.dataset.radio === c.radioId));
+    el.simUseCaseBtns.querySelectorAll('.usecase-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.usecaseId === state.activeUseCaseId);
+    });
+    syncSlidersFromState();
+  }
+
+  function renderEnergyChart() {
+    if (state.activeDrawer !== 'simulator' || !el.energyBalanceChart || !state.energyResult) return;
+    const res = state.energyResult;
+    const { ctx, w, h } = prepareChartCanvas(el.energyBalanceChart);
+    const padL = 56, padR = 10, padT = 12, padB = 22;
+    const plotW = Math.max(1, w - padL - padR);
+    const plotH = Math.max(1, h - padT - padB);
+
+    const vMinAxis = 3.2;
+    const vMaxAxis = 5.65;
+    const xOf = (min) => padL + (Math.max(0, Math.min(1440, min)) / 1440) * plotW;
+    const yOf = (v) => padT + plotH - ((Math.max(vMinAxis, Math.min(vMaxAxis, v)) - vMinAxis) / (vMaxAxis - vMinAxis)) * plotH;
+
+    // 1. Shade night headway gap (00:00 -> first train & 23:35 -> 24:00)
+    const gapEndMin = res.passTimesMin.length ? res.passTimesMin[0] : 1440;
+    ctx.fillStyle = 'rgba(236, 125, 0, 0.08)';
+    ctx.fillRect(xOf(0), padT, xOf(gapEndMin) - xOf(0), plotH);
+    if (res.passTimesMin.length) {
+      ctx.fillRect(xOf(1415), padT, xOf(1440) - xOf(1415), plotH);
+    }
+
+    // 2. Shade brownout zone below V_min (3.5 V)
+    ctx.fillStyle = 'rgba(200, 30, 43, 0.08)';
+    ctx.fillRect(padL, yOf(res.storage.vMin), plotW, padT + plotH - yOf(res.storage.vMin));
+
+    // 3. Voltage guide lines
+    drawChartGuide(ctx, padL, padL + plotW, yOf(res.storage.vMax), '#94a3b8', `${res.storage.vMax.toFixed(1)} V`);
+    drawChartGuide(ctx, padL, padL + plotW, yOf(4.5), '#cbd5e1', '4.5 V');
+    drawChartGuide(ctx, padL, padL + plotW, yOf(res.storage.vMin), '#c81e2b', `${res.storage.vMin.toFixed(1)} V`);
+
+    // 4. Time axis ticks (00:00, 06:00, 12:00, 18:00, 24:00)
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 9px "JetBrains Mono", monospace';
+    [0, 360, 720, 1080, 1440].forEach((m) => {
+      const tx = xOf(m);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(tx, padT);
+      ctx.lineTo(tx, padT + plotH);
+      ctx.stroke();
+      const lbl = `${String(m / 60).padStart(2, '0')}:00`;
+      ctx.fillText(lbl, m === 1440 ? tx - 28 : tx - 12, h - 6);
+    });
+
+    // 5. Train harvest pulse markers along bottom axis
+    ctx.strokeStyle = 'rgba(236, 125, 0, 0.72)';
+    ctx.lineWidth = 1.5;
+    res.passTimesMin.forEach((m) => {
+      const tx = xOf(m);
+      ctx.beginPath();
+      ctx.moveTo(tx, padT + plotH - 7);
+      ctx.lineTo(tx, padT + plotH);
+      ctx.stroke();
+    });
+
+    // 6. Supercapacitor Voltage V(t) curve (Cobalt when healthy, Vermilion during deficit)
+    if (res.trace.length >= 2) {
+      ctx.lineWidth = 2.1;
+      for (let i = 1; i < res.trace.length; i++) {
+        const a = res.trace[i - 1];
+        const b = res.trace[i];
+        ctx.beginPath();
+        ctx.strokeStyle = b.deficit || b.voltage <= res.storage.vMin + 0.02 ? '#c81e2b' : '#005a9c';
+        ctx.moveTo(xOf(a.min), yOf(a.voltage));
+        ctx.lineTo(xOf(b.min), yOf(b.voltage));
+        ctx.stroke();
+      }
+    }
+  }
+
+  function renderEnergySimulator() {
+    const res = ENERGY.simulateEnergy(state.energyCfg);
+    state.energyResult = res;
+
+    // Corridor & stage ratio badges
+    el.simCorridorMeta.textContent = `${res.harvest.trainsPerDay} KA · ${res.storage.maxGapMin} min gap`;
+    el.simStageRatio.textContent = `1 TX = ${Math.round(res.stage.txToReadRatio)} reads`;
+
+    // Slope vibration gate check
+    const vec = ENERGY.evaluateSlopeVector(state.simTargetPitch, state.simTargetRoll, state.simVibNoiseG);
+    el.simFilterBadge.textContent = vec.vibrationRejected ? 'FILTERED > 0.05 g' : 'GATE PASS';
+    el.simFilterBadge.className = vec.vibrationRejected ? 'rs-badge rs-orange mono' : 'rs-badge rs-normal mono';
+    el.simConfirmBadge.textContent = vec.vibrationRejected ? 'HOLD 0/3' : '3× CONFIRMED';
+
+    // Verdict & KPI tiles
+    const toneClass = `status-${res.verdictTone}`;
+    el.simVerdictBadge.className = `status-chip ${toneClass}`;
+    el.simVerdictBadge.textContent = res.verdict;
+
+    const covStr = res.harvest.trainsPerDay === 0 ? `${res.storage.autonomyHours.toFixed(1)} h` : `${Math.round(res.harvest.coveragePct)}%`;
+    el.simVerdictNavPill.textContent = covStr;
+    el.simKpiCoverage.textContent = `${Math.round(res.harvest.coveragePct)}%`;
+    el.simKpiCoverage.className =
+      res.verdictTone === 'normal'
+        ? 'mono text-emerald'
+        : res.verdictTone === 'waspada'
+        ? 'mono text-orange'
+        : 'mono text-danger';
+
+    el.simKpiHarvest.textContent =
+      res.harvest.totalDayJ < 1 ? `${res.harvest.totalDayJ.toFixed(3)} J` : `${res.harvest.totalDayJ.toFixed(1)} J`;
+    el.simKpiDemand.textContent =
+      res.demand.totalDayJ >= 1000 ? `${Math.round(res.demand.totalDayJ)} J` : `${res.demand.totalDayJ.toFixed(1)} J`;
+    el.simKpiAutonomy.textContent = `${res.storage.autonomyHours.toFixed(1)} h`;
+    el.simKpiMinCap.textContent = `${res.storage.minCapRequiredF.toFixed(2)} F`;
+    el.simKpiUsableCap.textContent = `${res.storage.usableCapJ.toFixed(2)} J`;
+
+    // Stacked demand breakdown bar
+    const tot = Math.max(0.001, res.demand.totalDayJ);
+    const readPct = (res.demand.readJ / tot) * 100;
+    const txPct = (res.demand.txJ / tot) * 100;
+    const sleepPct = Math.max(0, 100 - readPct - txPct);
+    el.barRead.style.width = `${readPct.toFixed(1)}%`;
+    el.barTx.style.width = `${txPct.toFixed(1)}%`;
+    el.barSleep.style.width = `${sleepPct.toFixed(1)}%`;
+    el.simSplitRead.textContent = `Read ${res.demand.readJ.toFixed(1)} J`;
+    el.simSplitTx.textContent = `TX ${res.demand.txJ.toFixed(1)} J`;
+    el.simSplitSleep.textContent = `Sleep ${(res.demand.sleepJ + res.demand.leakageJ).toFixed(1)} J`;
+
+    // Trace summary
+    el.simTraceSummary.textContent =
+      res.harvest.deficitJ > 0.05
+        ? `Min ${res.storage.minVoltage24h.toFixed(2)} V · Deficit ${res.harvest.deficitJ.toFixed(1)} J`
+        : `Min ${res.storage.minVoltage24h.toFixed(2)} V · Spill ${res.harvest.spilledJ.toFixed(1)} J`;
+
+    // Scenario A-D live comparison matrix
+    el.simMatrixBody.replaceChildren();
+    res.scenarioMatrix.forEach((row) => {
+      const tr = document.createElement('tr');
+      tr.className = `clickable-row${row.id === state.energyCfg.scenarioId ? ' active-scen' : ''}`;
+      const badge =
+        res.harvest.trainsPerDay === 0
+          ? `<span class="status-chip status-waspada">${row.autonomyHours.toFixed(1)} h</span>`
+          : row.feasible
+          ? '<span class="status-chip status-normal">SUFFICIENT</span>'
+          : '<span class="status-chip status-bahaya">DEFICIT</span>';
+      tr.innerHTML = `
+        <td class="mono"><strong>${row.id}</strong></td>
+        <td class="mono">${row.readIntervalS} s</td>
+        <td>${row.txLabel}</td>
+        <td class="mono">${row.demandDayJ >= 1000 ? Math.round(row.demandDayJ) : row.demandDayJ.toFixed(1)} J</td>
+        <td class="mono"><strong>${Math.round(row.coveragePct)}%</strong></td>
+        <td class="mono">${row.autonomyHours.toFixed(1)} h</td>
+        <td>${badge}</td>
+      `;
+      tr.addEventListener('click', () => selectOperatingScenario(row.id));
+      el.simMatrixBody.appendChild(tr);
+    });
+
+    renderEnergyChart();
+  }
+
+  function selectOperatingScenario(scenId) {
+    const sc = ENERGY.OPERATING_SCENARIOS[scenId];
+    if (!sc) return;
+    state.activeUseCaseId = null;
+    state.energyCfg.scenarioId = sc.id;
+    state.energyCfg.readIntervalS = sc.readIntervalS;
+    state.energyCfg.txIntervalMin = sc.txIntervalMin;
+    syncEnergyControlsFromState();
+    renderEnergySimulator();
+  }
+
   function renderAll() {
     renderBanner();
     renderBlockBar();
@@ -2094,6 +2446,7 @@
     renderPipeline();
     renderCharts();
     renderLogs();
+    renderEnergySimulator();
     if (state.activeDrawer === 'gapeka') renderGapekaTable();
   }
 
@@ -2106,6 +2459,118 @@
   }
 
   el.channelSelect.addEventListener('change', () => selectSensorNode(el.channelSelect.value, true));
+  el.btnSyncNodeCorridor.addEventListener('click', syncCorridorFromActiveNode);
+
+  el.simCorridorSelect.addEventListener('change', (ev) => {
+    const prof = ENERGY.CORRIDOR_PROFILES[ev.target.value];
+    if (!prof) return;
+    state.activeUseCaseId = null;
+    state.energyCfg.corridorId = prof.id;
+    state.energyCfg.trainsPerDay = prof.trainsPerDay;
+    state.energyCfg.maxGapMin = prof.maxGapMin;
+    syncEnergyControlsFromState();
+    renderEnergySimulator();
+  });
+
+  el.simTrainsSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.trainsPerDay = parseInt(ev.target.value, 10);
+    el.simTrainsVal.textContent = `${state.energyCfg.trainsPerDay} KA`;
+    renderEnergySimulator();
+  });
+
+  el.simHarvesterTier.addEventListener('change', (ev) => {
+    const tier = ENERGY.HARVESTER_TIERS[ev.target.value];
+    if (!tier) return;
+    state.activeUseCaseId = null;
+    state.energyCfg.harvesterTier = tier.id;
+    state.energyCfg.harvesterPowerMw = tier.powerMw;
+    syncEnergyControlsFromState();
+    renderEnergySimulator();
+  });
+
+  el.simHarvPowerSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.harvesterTier = 'custom';
+    state.energyCfg.harvesterPowerMw = parseFloat(ev.target.value);
+    el.simHarvesterTier.value = 'custom';
+    el.simHarvPowerVal.textContent = `${state.energyCfg.harvesterPowerMw.toFixed(1)} mW`;
+    renderEnergySimulator();
+  });
+
+  el.simVibDurSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.vibDurationS = parseInt(ev.target.value, 10);
+    el.simVibDurVal.textContent = `${state.energyCfg.vibDurationS} s`;
+    renderEnergySimulator();
+  });
+
+  el.simEtaSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.convEfficiencyPct = parseInt(ev.target.value, 10);
+    el.simEtaVal.textContent = `${state.energyCfg.convEfficiencyPct}%`;
+    renderEnergySimulator();
+  });
+
+  el.simCapSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.capacitanceF = parseFloat(ev.target.value);
+    el.simCapVal.textContent = `${state.energyCfg.capacitanceF.toFixed(2)} F`;
+    renderEnergySimulator();
+    renderPipeline();
+  });
+
+  el.simLeakSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.leakageUw = parseInt(ev.target.value, 10);
+    el.simLeakVal.textContent = `${state.energyCfg.leakageUw} µW`;
+    renderEnergySimulator();
+  });
+
+  el.simScenarioBtns.forEach((btn) => {
+    btn.addEventListener('click', () => selectOperatingScenario(btn.dataset.scen));
+  });
+
+  el.simRadioBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeUseCaseId = null;
+      state.energyCfg.radioId = btn.dataset.radio;
+      syncEnergyControlsFromState();
+      renderEnergySimulator();
+      renderPipeline();
+    });
+  });
+
+  el.simReadIntSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.scenarioId = null;
+    state.energyCfg.readIntervalS = parseInt(ev.target.value, 10);
+    el.simReadIntVal.textContent = `${state.energyCfg.readIntervalS} s`;
+    el.simScenarioBtns.forEach((b) => b.classList.remove('active'));
+    renderEnergySimulator();
+  });
+
+  el.simTxIntSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.scenarioId = null;
+    state.energyCfg.txIntervalMin = parseInt(ev.target.value, 10);
+    el.simTxIntVal.textContent = `${state.energyCfg.txIntervalMin} min`;
+    el.simScenarioBtns.forEach((b) => b.classList.remove('active'));
+    renderEnergySimulator();
+  });
+
+  el.simEventTxSlider.addEventListener('input', (ev) => {
+    state.activeUseCaseId = null;
+    state.energyCfg.eventTxPerDay = parseInt(ev.target.value, 10);
+    el.simEventTxVal.textContent = `${state.energyCfg.eventTxPerDay} daily`;
+    renderEnergySimulator();
+  });
+
+  el.simDeadbandSlider.addEventListener('input', (ev) => {
+    state.deadband = parseFloat(ev.target.value);
+    el.simDeadbandVal.textContent = `${state.deadband.toFixed(2)}°`;
+    renderPipeline();
+  });
 
   el.simPitchSlider.addEventListener('input', (ev) => {
     state.simTargetPitch = parseFloat(ev.target.value);
@@ -2119,24 +2584,16 @@
     runSimulationStep(state.simTargetPitch, state.simTargetRoll);
   });
 
-  el.simVibSlider.addEventListener('input', (ev) => {
-    state.simHarvesterMw = parseInt(ev.target.value, 10);
-    el.simVibVal.textContent = `${state.simHarvesterMw} mW`;
-  });
-
-  el.simDeadbandSlider.addEventListener('input', (ev) => {
-    state.deadband = parseFloat(ev.target.value);
-    el.simDeadbandVal.textContent = `${state.deadband.toFixed(2)}°`;
-    renderPipeline();
+  el.simNoiseSlider.addEventListener('input', (ev) => {
+    state.simVibNoiseG = parseFloat(ev.target.value);
+    el.simNoiseVal.textContent = `${state.simVibNoiseG.toFixed(2)} g`;
+    renderEnergySimulator();
   });
 
   document.querySelectorAll('.btn-preset[data-pitch]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.simTargetPitch = parseFloat(btn.dataset.pitch);
       state.simTargetRoll = parseFloat(btn.dataset.roll);
-      state.simHarvesterMw = parseInt(btn.dataset.vib, 10);
-      el.simVibSlider.value = state.simHarvesterMw;
-      el.simVibSlider.dispatchEvent(new Event('input'));
       syncSlidersFromState();
       runSimulationStep(state.simTargetPitch, state.simTargetRoll);
     });
@@ -2145,6 +2602,9 @@
   el.btnResetBaseline.addEventListener('click', () => {
     state.simTargetPitch = 0;
     state.simTargetRoll = 0;
+    state.simVibNoiseG = 0.01;
+    el.simNoiseSlider.value = 0.01;
+    el.simNoiseVal.textContent = '0.01 g';
     syncSlidersFromState();
     runSimulationStep(0, 0);
   });
@@ -2276,7 +2736,8 @@
     reason: 'BOOT_INIT',
   });
 
-  syncSlidersFromState();
+  initEnergySimulatorControls();
+  syncEnergyControlsFromState();
   activeTrainSnapshots = evaluateActiveTrains(state.gapekaSimMinutes);
   renderAll();
   updateGapekaBadges();
@@ -2285,10 +2746,12 @@
 
   const resizeObserver = new ResizeObserver(() => {
     if (state.activeDrawer === 'inspector') renderCharts();
+    if (state.activeDrawer === 'simulator') renderEnergyChart();
   });
   resizeObserver.observe(el.mapViewport);
   resizeObserver.observe(el.tiltChart);
   resizeObserver.observe(el.vcapChart);
+  resizeObserver.observe(el.energyBalanceChart);
 
   connectBackend();
 })();
