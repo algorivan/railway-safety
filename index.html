@@ -3,298 +3,341 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAILSAFE-EH | DAOP 2 Bandung Railway Slope Monitoring</title>
+  <title>RAILSAFE-EH | DAOP 2 Bandung Slope &amp; GAPEKA Monitoring</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to route monitoring</a>
 
-  <div class="mcu-chassis">
-    <!-- TOP INSTRUMENT BEZEL -->
-    <header class="mcu-header">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="6" y="6" width="12" height="12" rx="1" />
-            <path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M8.5 14.5l2.5-3.5 2 2 2.5-3.5" stroke-linecap="square" />
+  <div class="app-shell">
+    <!-- KAI OCEAN BLUE TOP BAR -->
+    <header class="kai-topbar">
+      <div class="topbar-brand">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="5" width="14" height="14" rx="2" />
+            <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M8.5 14.5l2.5-3.5 2 2 2.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
-        <div class="brand-copy">
-          <div class="brand-title">RAILSAFE<span class="brand-accent">-EH</span> <span class="hw-tag">ESP32-ULP // DAOP 2</span></div>
-          <p class="brand-subtitle">Bandung Operational Region Slope Telemetry Console</p>
+        <div class="brand-ident">
+          <span class="brand-title">RAILSAFE-EH</span>
+          <span class="crest-chip">DAOP 2 BANDUNG</span>
+          <span class="crest-chip">ESP32-ULP</span>
         </div>
       </div>
 
-      <div class="header-controls">
-        <div id="connBadge" class="telemetry-chip offline" title="Telemetry data link status">
+      <div class="topbar-capsule" aria-label="Live operational summary">
+        <div id="connBadge" class="capsule-cell offline" title="Telemetry connection">
           <span class="led" aria-hidden="true"></span>
-          <span id="connText">LOCAL SIM</span>
+          <span id="connText" class="mono">LOCAL SIM</span>
         </div>
-        <div class="clock-readout" id="liveClock" aria-label="Local operational time">---- -- -- --:--:-- UTC+07:00</div>
-        <button id="btnSound" class="mcu-btn" type="button" aria-pressed="true" title="Toggle audible alarm tone">
-          Audio: <span id="soundState">ON</span>
+        <span class="capsule-sep" aria-hidden="true"></span>
+        <div class="capsule-cell">
+          <span id="liveClock" class="mono">---- -- -- --:--:-- UTC+07:00</span>
+        </div>
+        <span class="capsule-sep" aria-hidden="true"></span>
+        <button type="button" id="btnTopTrains" class="capsule-cell capsule-btn" title="Open active GAPEKA trains">
+          <span class="train-dot" aria-hidden="true"></span>
+          <span id="topActiveTrains" class="mono">0 KA ACTIVE</span>
         </button>
-        <button id="btnExportCsv" class="mcu-btn mcu-btn-primary" type="button">
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnSound" class="kai-icon-pill" type="button" aria-pressed="true" title="Toggle audible alarm">
+          <span>Audio</span>
+          <strong id="soundState" class="mono">ON</strong>
+        </button>
+        <button id="btnExportCsv" class="kai-icon-pill kai-pill-orange" type="button">
           Export CSV
+        </button>
+        <button id="btnInfoStandards" class="kai-icon-pill" type="button" aria-label="Open thresholds and standards guide" title="Thresholds &amp; Standards">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4m0-4h.01" stroke-linecap="round" />
+          </svg>
+          <span>Info</span>
         </button>
       </div>
     </header>
 
-    <!-- NAVBAR WITH EXTEND / COLLAPSE DRAWER TRIGGERS -->
-    <nav class="mcu-nav" aria-label="Monitoring tools">
-      <div class="nav-triggers" role="toolbar" aria-label="Expandable panels">
-        <button type="button" class="nav-toggle" data-drawer="inspector" aria-expanded="false" aria-controls="drawerHost">
-          <span class="nav-code">01</span>
-          <span class="nav-label">Channel Inspector</span>
+    <!-- SYMMETRICAL NAVBAR (EXTEND / COLLAPSE DRAWER TRIGGERS) -->
+    <nav class="kai-navbar" aria-label="Monitoring drawers">
+      <div class="nav-grid" role="toolbar" aria-label="Expandable tool panels">
+        <button type="button" class="nav-pill" data-drawer="inspector" aria-expanded="false" aria-controls="drawerHost">
+          <span class="nav-num mono">01</span>
+          <span>Channel Inspector</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" class="nav-toggle" data-drawer="pipeline" aria-expanded="false" aria-controls="drawerHost">
-          <span class="nav-code">02</span>
-          <span class="nav-label">MCU Pipeline</span>
+        <button type="button" class="nav-pill" data-drawer="pipeline" aria-expanded="false" aria-controls="drawerHost">
+          <span class="nav-num mono">02</span>
+          <span>MCU Pipeline</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" class="nav-toggle" data-drawer="simulator" aria-expanded="false" aria-controls="drawerHost">
-          <span class="nav-code">03</span>
-          <span class="nav-label">Sensor Simulator</span>
+        <button type="button" class="nav-pill" data-drawer="simulator" aria-expanded="false" aria-controls="drawerHost">
+          <span class="nav-num mono">03</span>
+          <span>Sensor Simulator</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" class="nav-toggle" data-drawer="log" aria-expanded="false" aria-controls="drawerHost">
-          <span class="nav-code">04</span>
-          <span class="nav-label">Event Log</span>
-          <span id="logCountBadge" class="count-pill">0</span>
+        <button type="button" class="nav-pill" data-drawer="gapeka" aria-expanded="false" aria-controls="drawerHost">
+          <span class="nav-num mono">04</span>
+          <span>GAPEKA Traffic</span>
+          <span id="gapekaCountBadge" class="pill-count mono">0</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" class="nav-toggle" data-drawer="standards" aria-expanded="false" aria-controls="drawerHost">
-          <span class="nav-code">05</span>
-          <span class="nav-label">Thresholds &amp; Standards</span>
+        <button type="button" class="nav-pill" data-drawer="log" aria-expanded="false" aria-controls="drawerHost">
+          <span class="nav-num mono">05</span>
+          <span>Event Log</span>
+          <span id="logCountBadge" class="pill-count mono">0</span>
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
       </div>
 
-      <div class="nav-channel-bar">
-        <label class="channel-picker-label" for="channelSelect">Active node</label>
-        <select id="channelSelect" class="mcu-select" aria-label="Select active sensor module"></select>
+      <div class="nav-selector">
+        <label class="selector-label" for="channelSelect">Node</label>
+        <select id="channelSelect" class="kai-select mono" aria-label="Select active sensor module"></select>
       </div>
     </nav>
 
-    <!-- EXPAND / COLLAPSE WORKSPACE PLACEHOLDER -->
+    <!-- EXTEND / COLLAPSE WORKSPACE PLACEHOLDER -->
     <section id="drawerHost" class="drawer-host" aria-live="polite" data-open="false">
-      <div class="drawer-inner">
-        <div class="drawer-bar">
-          <div class="drawer-heading">
-            <span id="drawerCode" class="drawer-code">00</span>
-            <div>
-              <h2 id="drawerTitle" class="drawer-title">Tool Panel</h2>
-              <p id="drawerSummary" class="drawer-summary">Select a navbar item to expand operational diagnostics.</p>
-            </div>
+      <div class="drawer-card">
+        <div class="drawer-header">
+          <div class="drawer-title-wrap">
+            <span id="drawerCode" class="rs-badge rs-cobalt mono">00</span>
+            <h2 id="drawerTitle">Panel</h2>
+            <button type="button" class="info-guide-btn" data-open-standards title="Standards reference">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4m0-4h.01" stroke-linecap="round" />
+              </svg>
+              <span>Info</span>
+            </button>
           </div>
-          <button id="btnCollapseDrawer" class="mcu-btn mcu-btn-sm" type="button" aria-label="Collapse panel">
-            Collapse <kbd>Esc</kbd>
+          <button id="btnCollapseDrawer" class="kai-btn kai-btn-sm" type="button" aria-label="Collapse panel">
+            <span>Collapse</span>
+            <kbd class="mono">Esc</kbd>
           </button>
         </div>
 
         <div class="drawer-body">
-          <!-- PANEL 01: CHANNEL INSPECTOR -->
+          <!-- 01: CHANNEL INSPECTOR -->
           <div id="panel-inspector" class="drawer-panel" hidden>
-            <div class="inspector-layout">
-              <div class="oled-panel inclinometer-box">
-                <div class="panel-subheader">
-                  <div>
-                    <h3 id="selectedNodeTitle">CH-01 · Cicalengka – Nagreg</h3>
-                    <p class="mono-sub" id="selectedNodeKm">KM 186+500 · +790 m ASL</p>
+            <div class="inspector-grid">
+              <div class="sub-card">
+                <div class="sub-card-head">
+                  <div class="badge-row">
+                    <strong id="selectedNodeTitle">CH-01</strong>
+                    <span id="selectedNodeKm" class="rs-badge rs-cobalt mono">KM 186+500</span>
+                    <span id="selectedNodeElev" class="rs-badge rs-neutral mono">+790 m</span>
                   </div>
-                  <span id="nodeStatusPill" class="status-badge status-normal">NORMAL</span>
+                  <span id="nodeStatusPill" class="status-chip status-normal">NORMAL</span>
                 </div>
 
-                <div class="inclinometer-core">
-                  <div class="big-angle">
-                    <span class="readout-label">Angular deviation (Δ)</span>
-                    <strong id="detailDelta">0.14°</strong>
+                <div class="inclinometer-stage">
+                  <div class="angle-readout">
+                    <span class="k-label">DEVIATION (Δ)</span>
+                    <strong id="detailDelta" class="mono">0.14°</strong>
                   </div>
-                  <svg viewBox="0 0 280 116" class="slope-svg" role="img" aria-label="Cross-section slope inclination diagram">
-                    <line x1="16" y1="98" x2="264" y2="98" class="svg-ref" />
-                    <line x1="140" y1="12" x2="140" y2="98" class="svg-ref" />
-                    <g id="slopeAssembly" transform="rotate(0 140 66)">
-                      <path class="svg-fill" d="M16 90h40l62-28h28l52-34h66v74H16Z" />
-                      <path class="svg-line" d="M16 90h40l62-28h28l52-34h66" />
-                      <path class="svg-contour" d="M44 95h26l58-24h24l52-34h40" />
-                      <rect class="svg-imu" x="122" y="46" width="36" height="16" rx="1" />
-                      <text x="140" y="57" text-anchor="middle" class="svg-imu-text">IMU</text>
+                  <svg viewBox="0 0 280 112" class="slope-svg" role="img" aria-label="Slope inclination diagram">
+                    <line x1="16" y1="94" x2="264" y2="94" class="svg-ref" />
+                    <line x1="140" y1="12" x2="140" y2="94" class="svg-ref" />
+                    <g id="slopeAssembly" transform="rotate(0 140 64)">
+                      <path class="svg-fill" d="M16 86h40l62-28h28l52-32h66v72H16Z" />
+                      <path class="svg-line" d="M16 86h40l62-28h28l52-32h66" />
+                      <path class="svg-contour" d="M44 91h26l58-24h24l52-32h40" />
+                      <rect class="svg-imu" x="122" y="44" width="36" height="16" rx="3" />
+                      <text x="140" y="55" text-anchor="middle" class="svg-imu-text">IMU</text>
                     </g>
                   </svg>
                 </div>
 
-                <dl class="register-grid">
-                  <div><dt>Pitch</dt><dd id="detailPitch">0.12°</dd></div>
-                  <div><dt>Roll</dt><dd id="detailRoll">-0.08°</dd></div>
-                  <div><dt>Supercapacitor</dt><dd id="detailVcap">4.45 V</dd></div>
-                  <div><dt>Last TX</dt><dd id="detailLastTx">--:--:--</dd></div>
+                <dl class="metric-quad">
+                  <div><dt>Pitch</dt><dd id="detailPitch" class="mono">0.12°</dd></div>
+                  <div><dt>Roll</dt><dd id="detailRoll" class="mono">-0.08°</dd></div>
+                  <div><dt>Vcap</dt><dd id="detailVcap" class="mono">4.45 V</dd></div>
+                  <div><dt>Last TX</dt><dd id="detailLastTx" class="mono">--:--:--</dd></div>
                 </dl>
               </div>
 
-              <div class="oled-panel charts-box">
-                <div class="panel-subheader">
-                  <div>
-                    <h3>Telemetry Trends</h3>
-                    <p class="mono-sub">Markers show transmitted packets. Most recent samples appear on the right.</p>
-                  </div>
+              <div class="sub-card">
+                <div class="sub-card-head">
+                  <h3>Telemetry Trends</h3>
+                  <span class="rs-badge rs-neutral mono">45 SAMPLES</span>
                 </div>
-                <div class="charts-stack">
-                  <div class="chart-frame">
-                    <div class="chart-caption"><span>Slope deviation (Δ)</span><span>deg (°)</span></div>
-                    <canvas id="tiltChart" width="640" height="145" role="img" aria-label="Slope angular deviation trend chart"></canvas>
+                <div class="charts-grid">
+                  <div class="chart-box">
+                    <div class="chart-head"><span>Slope deviation (Δ)</span><span class="mono">deg (°)</span></div>
+                    <canvas id="tiltChart" width="600" height="142" role="img" aria-label="Slope angular deviation trend"></canvas>
                   </div>
-                  <div class="chart-frame">
-                    <div class="chart-caption"><span>Supercapacitor voltage</span><span>V</span></div>
-                    <canvas id="vcapChart" width="640" height="118" role="img" aria-label="Supercapacitor voltage trend chart"></canvas>
+                  <div class="chart-box">
+                    <div class="chart-head"><span>Supercapacitor voltage</span><span class="mono">V</span></div>
+                    <canvas id="vcapChart" width="600" height="142" role="img" aria-label="Supercapacitor voltage trend"></canvas>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- PANEL 02: MCU POWER PIPELINE & TRANSMISSION KPI -->
+          <!-- 02: MCU PIPELINE -->
           <div id="panel-pipeline" class="drawer-panel" hidden>
-            <div class="pipeline-top">
-              <div class="kpi-strip">
-                <div class="kpi-cell">
-                  <span class="kpi-label">Total sensor cycles</span>
-                  <strong class="kpi-val" id="kpiTotalCycles">0</strong>
+            <div class="pipeline-head-row">
+              <div class="kpi-row">
+                <div class="kpi-tile">
+                  <span class="k-label">CYCLES</span>
+                  <strong id="kpiTotalCycles" class="mono">0</strong>
                 </div>
-                <div class="kpi-cell">
-                  <span class="kpi-label">Packets transmitted</span>
-                  <strong class="kpi-val accent-cyan" id="kpiTxSent">0</strong>
+                <div class="kpi-tile">
+                  <span class="k-label">TX SENT</span>
+                  <strong id="kpiTxSent" class="mono text-cobalt">0</strong>
                 </div>
-                <div class="kpi-cell">
-                  <span class="kpi-label">Cycles without TX</span>
-                  <strong class="kpi-val accent-green" id="kpiTxSaved">0</strong>
+                <div class="kpi-tile">
+                  <span class="k-label">TX SKIPPED</span>
+                  <strong id="kpiTxSaved" class="mono text-emerald">0</strong>
                 </div>
-                <div class="kpi-cell">
-                  <span class="kpi-label">TX energy saved</span>
-                  <strong class="kpi-val accent-green" id="kpiPowerSavedPct">0.0%</strong>
+                <div class="kpi-tile">
+                  <span class="k-label">TX SAVED</span>
+                  <strong id="kpiPowerSavedPct" class="mono text-emerald">0.0%</strong>
                 </div>
               </div>
-              <div class="tx-live-chip" id="txPulseBadge">
+              <div id="txPulseBadge" class="rs-badge rs-neutral mono tx-badge">
                 <span class="led" aria-hidden="true"></span>
-                <span id="txPulseText">RF STANDBY (0 mA)</span>
+                <span id="txPulseText">RF STANDBY · 0 mA</span>
               </div>
             </div>
 
-            <div class="pipeline-flow" aria-label="Microcontroller hardware pipeline">
-              <div class="pipe-stage" id="pipeHarvester">
-                <div class="pipe-index">STAGE 01 · HARVESTER</div>
-                <div class="pipe-name">Track Vibration</div>
-                <div class="pipe-val"><span id="valHarvestPower">14.2</span> <small>mW</small></div>
-                <p class="pipe-desc" id="subHarvester">Converting rail vibration</p>
+            <div class="pipeline-track" aria-label="Microcontroller signal pipeline">
+              <div class="pipe-card" id="pipeHarvester">
+                <span class="rs-badge rs-cobalt mono">01 HARVESTER</span>
+                <div class="pipe-title">Rail Vibration</div>
+                <div class="pipe-val mono"><span id="valHarvestPower">14.2</span> <small>mW</small></div>
+                <div class="pipe-sub" id="subHarvester">Active</div>
               </div>
-              <div class="pipe-bus" aria-hidden="true"></div>
+              <div class="pipe-link" aria-hidden="true"></div>
 
-              <div class="pipe-stage" id="pipeSupercap">
-                <div class="pipe-index">STAGE 02 · STORAGE</div>
-                <div class="pipe-name">Supercapacitor</div>
-                <div class="pipe-val"><span id="valVcap">4.45</span> <small>V</small></div>
-                <div class="cap-meter" aria-hidden="true"><div class="cap-meter-fill" id="capBarFill" style="width: 70%"></div></div>
-                <p class="pipe-desc" id="subSupercap">Charge 70% · TX ready</p>
+              <div class="pipe-card" id="pipeSupercap">
+                <span class="rs-badge rs-cobalt mono">02 STORAGE</span>
+                <div class="pipe-title">Supercapacitor</div>
+                <div class="pipe-val mono"><span id="valVcap">4.45</span> <small>V</small></div>
+                <div class="cap-bar" aria-hidden="true"><div class="cap-fill" id="capBarFill" style="width: 70%"></div></div>
+                <div class="pipe-sub" id="subSupercap">70% · TX ready</div>
               </div>
-              <div class="pipe-bus" aria-hidden="true"></div>
+              <div class="pipe-link" aria-hidden="true"></div>
 
-              <div class="pipe-stage" id="pipeMcu">
-                <div class="pipe-index">STAGE 03 · MCU</div>
-                <div class="pipe-name">ESP32-ULP</div>
-                <div class="pipe-val"><span id="valMcuMode">DEEP SLEEP</span></div>
-                <p class="pipe-desc" id="subMcu">10 µA sleep · wake on motion</p>
+              <div class="pipe-card" id="pipeMcu">
+                <span class="rs-badge rs-cobalt mono">03 MCU</span>
+                <div class="pipe-title">ESP32-ULP</div>
+                <div class="pipe-val mono"><span id="valMcuMode">SLEEP</span></div>
+                <div class="pipe-sub" id="subMcu">10 µA · WoM</div>
               </div>
-              <div class="pipe-bus" aria-hidden="true"></div>
+              <div class="pipe-link" aria-hidden="true"></div>
 
-              <div class="pipe-stage" id="pipeAccel">
-                <div class="pipe-index">STAGE 04 · SENSOR</div>
-                <div class="pipe-name">MPU6050 IMU</div>
-                <div class="pipe-val"><span id="valDeltaTilt">0.14</span><small>° Δ</small></div>
-                <p class="pipe-desc" id="subAccel">Pitch 0.12° · Roll -0.08°</p>
+              <div class="pipe-card" id="pipeAccel">
+                <span class="rs-badge rs-cobalt mono">04 SENSOR</span>
+                <div class="pipe-title">MPU6050 IMU</div>
+                <div class="pipe-val mono"><span id="valDeltaTilt">0.14</span><small>°</small></div>
+                <div class="pipe-sub mono" id="subAccel">P 0.12° · R -0.08°</div>
               </div>
-              <div class="pipe-bus" aria-hidden="true"></div>
+              <div class="pipe-link" aria-hidden="true"></div>
 
-              <div class="pipe-stage" id="pipeTx">
-                <div class="pipe-index">STAGE 05 · RADIO</div>
-                <div class="pipe-name">LoRa / Wi-Fi RF</div>
-                <div class="pipe-val"><span id="valTxState">OFF (0 mA)</span></div>
-                <p class="pipe-desc" id="subTx">Transmit if Δ change ≥ 0.75°</p>
+              <div class="pipe-card" id="pipeTx">
+                <span class="rs-badge rs-orange mono">05 RADIO</span>
+                <div class="pipe-title">LoRa RF</div>
+                <div class="pipe-val mono"><span id="valTxState">OFF</span></div>
+                <div class="pipe-sub mono" id="subTx">Δ ≥ 0.75°</div>
               </div>
             </div>
           </div>
 
-          <!-- PANEL 03: SENSOR SIMULATOR -->
+          <!-- 03: SENSOR SIMULATOR -->
           <div id="panel-simulator" class="drawer-panel" hidden>
-            <div class="sim-layout">
-              <div class="oled-panel sim-group">
-                <div class="slider-row">
-                  <label for="simPitchSlider">Slope pitch angle</label>
-                  <strong id="simPitchVal">0.00°</strong>
-                </div>
+            <div class="sim-grid">
+              <div class="sub-card sim-col">
+                <div class="slider-head"><label for="simPitchSlider">Pitch angle</label><strong id="simPitchVal" class="mono">0.00°</strong></div>
                 <input type="range" id="simPitchSlider" min="-10" max="10" step="0.1" value="0" />
-
-                <div class="slider-row">
-                  <label for="simRollSlider">Slope roll angle</label>
-                  <strong id="simRollVal">0.00°</strong>
-                </div>
+                <div class="slider-head"><label for="simRollSlider">Roll angle</label><strong id="simRollVal" class="mono">0.00°</strong></div>
                 <input type="range" id="simRollSlider" min="-10" max="10" step="0.1" value="0" />
               </div>
 
-              <div class="oled-panel sim-group">
-                <div class="slider-row">
-                  <label for="simVibSlider">Harvested vibration power</label>
-                  <strong id="simVibVal">14 mW (Medium)</strong>
-                </div>
+              <div class="sub-card sim-col">
+                <div class="slider-head"><label for="simVibSlider">Harvester power</label><strong id="simVibVal" class="mono">14 mW</strong></div>
                 <input type="range" id="simVibSlider" min="0" max="30" step="1" value="14" />
-
-                <div class="slider-row">
-                  <label for="simDeadbandSlider">Transmission deadband</label>
-                  <strong id="simDeadbandVal">0.75°</strong>
-                </div>
+                <div class="slider-head"><label for="simDeadbandSlider">TX deadband</label><strong id="simDeadbandVal" class="mono">0.75°</strong></div>
                 <input type="range" id="simDeadbandSlider" min="0.2" max="2.0" step="0.05" value="0.75" />
-
-                <label class="mcu-checkbox">
+                <label class="kai-check">
                   <input type="checkbox" id="simAutoTick" checked />
-                  <span>Run periodic local sensor cycle (every 2.2 s)</span>
+                  <span>Periodic cycle (2.2 s)</span>
                 </label>
               </div>
 
-              <div class="oled-panel sim-group">
-                <div class="preset-heading">Prototype test scenarios</div>
-                <p class="mono-sub">Apply a test tilt to the active node to verify alarm and transmission logic.</p>
-                <div class="preset-grid">
-                  <button type="button" class="mcu-btn btn-preset" data-pitch="0.2" data-roll="-0.1" data-vib="18">Normal vibration</button>
-                  <button type="button" class="mcu-btn btn-preset" data-pitch="0.4" data-roll="0.2" data-vib="16">Minor shift</button>
-                  <button type="button" class="mcu-btn btn-preset preset-caution" data-pitch="2.8" data-roll="1.1" data-vib="12">Caution (≥ 2.00°)</button>
-                  <button type="button" class="mcu-btn btn-preset preset-alarm" data-pitch="6.8" data-roll="-3.2" data-vib="8">Alarm (≥ 5.00°)</button>
-                  <button type="button" class="mcu-btn" id="btnResetBaseline">Reset to 0.00°</button>
+              <div class="sub-card sim-col">
+                <div class="k-label">TEST SCENARIOS</div>
+                <div class="preset-wrap">
+                  <button type="button" class="kai-btn btn-preset" data-pitch="0.2" data-roll="-0.1" data-vib="18">Normal</button>
+                  <button type="button" class="kai-btn btn-preset" data-pitch="0.4" data-roll="0.2" data-vib="16">Minor shift</button>
+                  <button type="button" class="kai-btn kai-btn-orange btn-preset" data-pitch="2.8" data-roll="1.1" data-vib="12">Caution ≥ 2.00°</button>
+                  <button type="button" class="kai-btn kai-btn-danger btn-preset" data-pitch="6.8" data-roll="-3.2" data-vib="8">Alarm ≥ 5.00°</button>
+                  <button type="button" class="kai-btn" id="btnResetBaseline">Reset 0.00°</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- PANEL 04: EVENT LOG -->
-          <div id="panel-log" class="drawer-panel" hidden>
-            <div class="log-toolbar">
-              <p class="mono-sub">Showing transmitted telemetry packets and threshold state changes.</p>
-              <button id="btnClearLogs" class="mcu-btn mcu-btn-sm" type="button">Clear log</button>
+          <!-- 04: GAPEKA 2025 LIVE TRAFFIC -->
+          <div id="panel-gapeka" class="drawer-panel" hidden>
+            <div class="drawer-toolbar">
+              <div class="badge-row">
+                <span class="rs-badge rs-cobalt mono">GAPEKA 2025</span>
+                <span id="gapekaClockBadge" class="rs-badge rs-neutral mono">--:-- WIB</span>
+                <span id="gapekaModeBadge" class="rs-badge rs-orange mono">LIVE CLOCK</span>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="btnGapekaSpeed" class="kai-btn kai-btn-sm">Speed: 1× Live</button>
+                <button type="button" id="btnGapekaPeak" class="kai-btn kai-btn-sm kai-btn-cobalt">Jump 18:15 Peak</button>
+                <button type="button" id="btnGapekaSync" class="kai-btn kai-btn-sm">Sync Live WIB</button>
+              </div>
             </div>
-            <div class="table-scroll">
-              <table class="mcu-table">
+            <div class="table-wrap">
+              <table class="kai-table">
                 <thead>
                   <tr>
-                    <th scope="col">Time (UTC+07:00)</th>
+                    <th scope="col">Train No.</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Loco</th>
+                    <th scope="col">Relation</th>
+                    <th scope="col">Current Block</th>
+                    <th scope="col">Next Stop</th>
+                    <th scope="col">ETA</th>
+                    <th scope="col">Slope Clearance</th>
+                  </tr>
+                </thead>
+                <tbody id="gapekaTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 05: EVENT LOG -->
+          <div id="panel-log" class="drawer-panel" hidden>
+            <div class="drawer-toolbar">
+              <span class="rs-badge rs-neutral mono">TELEMETRY LOG</span>
+              <button id="btnClearLogs" class="kai-btn kai-btn-sm" type="button">Clear log</button>
+            </div>
+            <div class="table-wrap">
+              <table class="kai-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
                     <th scope="col">Node</th>
-                    <th scope="col">KM+ Code</th>
+                    <th scope="col">KM+</th>
                     <th scope="col">Route Block</th>
-                    <th scope="col">Pitch / Roll</th>
-                    <th scope="col">Deviation (Δ)</th>
+                    <th scope="col">Pitch</th>
+                    <th scope="col">Roll</th>
+                    <th scope="col">Deviation</th>
                     <th scope="col">Vcap</th>
                     <th scope="col">State</th>
-                    <th scope="col">TX Trigger</th>
+                    <th scope="col">Trigger</th>
                   </tr>
                 </thead>
                 <tbody id="logTableBody"></tbody>
@@ -302,30 +345,29 @@
             </div>
           </div>
 
-          <!-- PANEL 05: THRESHOLDS & STANDARDS -->
+          <!-- 06: STANDARDS & THRESHOLDS (OPENED VIA INFO BUTTON) -->
           <div id="panel-standards" class="drawer-panel" hidden>
             <div class="standards-grid">
-              <div class="oled-panel std-card">
+              <div class="sub-card">
                 <h3>1. Prototype Slope Thresholds</h3>
-                <p>Angular deviation (Δ) is computed as the vector magnitude of pitch and roll: Δ = √(pitch² + roll²).</p>
+                <p class="std-text">Angular deviation (Δ) equals √(pitch² + roll²). Prototype thresholds do not certify field calibration.</p>
                 <ul class="std-list">
-                  <li><span class="status-badge status-normal">NORMAL</span> Δ &lt; 2.00° — Slope is within nominal stability limits.</li>
-                  <li><span class="status-badge status-waspada">CAUTION</span> 2.00° ≤ Δ &lt; 5.00° — Operators should inspect trend charts and prepare field verification.</li>
-                  <li><span class="status-badge status-bahaya">ALARM</span> Δ ≥ 5.00° — Operators shall acknowledge the alarm and initiate speed restriction or track inspection per operating rules.</li>
+                  <li><span class="status-chip status-normal">NORMAL</span> Δ &lt; 2.00° — Corridor slope is within nominal limits.</li>
+                  <li><span class="status-chip status-waspada">CAUTION</span> 2.00° ≤ Δ &lt; 5.00° — Operators should inspect trends and advise approaching trains.</li>
+                  <li><span class="status-chip status-bahaya">ALARM</span> Δ ≥ 5.00° — Operators shall acknowledge the alarm and issue a block hold per operating rules.</li>
                 </ul>
               </div>
-              <div class="oled-panel std-card">
-                <h3>2. Documentation &amp; Interface Standards</h3>
+              <div class="sub-card">
+                <h3>2. ISO Language &amp; UI Standards</h3>
                 <ul class="std-list">
-                  <li><strong>ISO/IEC Directives, Part 2:</strong> Consistent English terminology, SI units (V, mW, mA, km/h, m), ISO 8601 timestamps, and clear normative verbs (shall, should, may).</li>
-                  <li><strong>ISO 24495 (Plain Language):</strong> Direct active-voice alerts, scannable layout, and single-screen monitoring without multi-page fragmentation.</li>
-                  <li><strong>IEC 60073 / ISA-101 Principles:</strong> Redundant status encoding (label, shape, and color) with persistent alarm indication until readings clear.</li>
+                  <li><strong>ISO/IEC Directives, Part 2:</strong> Consistent English terminology, SI units (V, mW, mA, km/h, m), ISO 8601 UTC+07:00 timestamps, and normative verbs (shall, should, may).</li>
+                  <li><strong>ISO 24495 (Plain Language):</strong> Direct active-voice alerts, scannable layout, and zero decorative clutter on default views.</li>
+                  <li><strong>Railway Manager UI/UX:</strong> Non-wordy cards, rounded-square position badges without slash separators, and light cartographic map styling.</li>
                 </ul>
               </div>
-              <div class="oled-panel std-card">
-                <h3>3. Geospatial &amp; Scope Notice</h3>
-                <p>DAOP 2 Bandung station coordinates, track grades, and corridor topology are adapted from the Railway Manager isometric canvas map dataset. Chainage markers follow the PT KAI KM+ notation (kilometres + metres).</p>
-                <p class="mono-sub">Prototype notice: Sensor module placements and 2.00° / 5.00° thresholds are for prototype evaluation and do not certify field installation.</p>
+              <div class="sub-card">
+                <h3>3. DAOP 2 &amp; GAPEKA 2025 Data</h3>
+                <p class="std-text">Station coordinates, spline topology, and cartographic relief follow the Railway Manager isometric canvas map. Train numbers and station timings reflect GAPEKA 2025 schedules across DAOP 2 Bandung.</p>
               </div>
             </div>
           </div>
@@ -333,137 +375,150 @@
       </div>
     </section>
 
-    <!-- PERSISTENT SAFETY STATUS STRIP -->
-    <section id="alertBanner" class="alert-strip status-normal" aria-label="Corridor safety status">
-      <div class="alert-left">
+    <!-- PERSISTENT CORRIDOR STATUS STRIP -->
+    <section id="alertBanner" class="status-strip status-normal" aria-label="Corridor safety status">
+      <div class="status-strip-left">
         <span class="status-shape" aria-hidden="true"></span>
-        <span id="globalStatusBadge" class="status-badge status-normal">NORMAL</span>
-        <span id="globalStatusDesc" class="alert-message" role="status">All 8 DAOP 2 Bandung slope sensor modules are within normal limits.</span>
+        <span id="globalStatusBadge" class="status-chip status-normal">NORMAL</span>
+        <span id="globalStatusDesc" class="status-msg" role="status">All 8 DAOP 2 slope modules are within normal limits.</span>
       </div>
-      <div class="alert-right">
-        <div class="threshold-key" aria-label="Prototype threshold limits">
-          <span class="key-item key-normal">● Normal &lt; 2.00°</span>
-          <span class="key-item key-caution">▲ Caution 2.00°–4.99°</span>
-          <span class="key-item key-alarm">◆ Alarm ≥ 5.00°</span>
+      <div class="status-strip-right">
+        <div class="threshold-chips" aria-label="Prototype threshold limits">
+          <span class="rs-badge rs-normal mono">● &lt; 2.00°</span>
+          <span class="rs-badge rs-orange mono">▲ 2.00°–4.99°</span>
+          <span class="rs-badge rs-danger mono">◆ ≥ 5.00°</span>
         </div>
-        <button id="btnAck" class="mcu-btn mcu-btn-alarm hidden" type="button">Acknowledge alarm</button>
-        <span id="ackState" class="ack-badge" role="status" hidden></span>
+        <button id="btnAck" class="kai-btn kai-btn-danger hidden" type="button">Acknowledge alarm</button>
+        <span id="ackState" class="rs-badge rs-danger mono" role="status" hidden></span>
       </div>
     </section>
 
-    <!-- SINGLE-PAGE MONITORING WORKSPACE -->
-    <main id="mainContent" class="monitor-workspace">
-      <!-- PRIMARY VIEWPORT: DAOP 2 BANDUNG ISOMETRIC CANVAS MAP -->
-      <section class="map-stage" aria-labelledby="mapHeading">
-        <div class="stage-bar">
-          <div class="stage-title-group">
-            <h1 id="mapHeading">DAOP 2 Bandung Route Map</h1>
-            <p class="stage-sub">38 stations · 37 route blocks · 8 mountain slope sensors · Drag to pan, scroll to zoom</p>
+    <!-- MAIN SINGLE-PAGE MONITORING WORKSPACE -->
+    <main id="mainContent" class="monitor-grid">
+      <!-- PRIMARY VIEWPORT: DAOP 2 BANDUNG CARTOGRAPHIC CANVAS MAP + LIVE GAPEKA TRAINS -->
+      <section class="map-card" aria-labelledby="mapHeading">
+        <div class="map-toolbar">
+          <div class="map-title-row">
+            <h1 id="mapHeading">DAOP 2 Bandung</h1>
+            <span class="rs-badge rs-cobalt mono">38 STATIONS</span>
+            <span class="rs-badge rs-neutral mono">37 BLOCKS</span>
+            <span class="rs-badge rs-normal mono">8 SENSORS</span>
+            <span id="mapTrainChip" class="rs-badge rs-orange mono">0 KA</span>
+            <button type="button" class="info-guide-btn" data-open-standards title="Standards &amp; Legend">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4m0-4h.01" stroke-linecap="round" />
+              </svg>
+              <span>Info</span>
+            </button>
           </div>
-          <div class="stage-controls">
-            <div class="corridor-tabs" role="group" aria-label="Corridor view presets">
-              <button type="button" class="seg-btn active" data-corridor="all">All DAOP 2</button>
+
+          <div class="map-controls">
+            <div class="seg-group" role="group" aria-label="Corridor focus">
+              <button type="button" class="seg-btn active" data-corridor="all">All</button>
               <button type="button" class="seg-btn" data-corridor="west">West</button>
               <button type="button" class="seg-btn" data-corridor="metro">Metro</button>
               <button type="button" class="seg-btn" data-corridor="east">East</button>
             </div>
-            <div class="map-zoom-group" role="group" aria-label="Map display controls">
-              <button type="button" id="btnToggleKm" class="seg-btn active" aria-pressed="true" title="Toggle KM+ labels">KM+</button>
+            <div class="seg-group" role="group" aria-label="Map overlays">
+              <button type="button" id="btnToggleKm" class="seg-btn active" aria-pressed="true">KM+</button>
+              <button type="button" id="btnToggleTrains" class="seg-btn active" aria-pressed="true">Trains</button>
+              <button type="button" id="btnToggleTempo" class="seg-btn" title="Toggle live clock or 15x motion">1×</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Zoom controls">
               <button type="button" id="btnZoomIn" class="seg-btn" aria-label="Zoom in">+</button>
               <button type="button" id="btnZoomOut" class="seg-btn" aria-label="Zoom out">−</button>
-              <button type="button" id="btnZoomFit" class="seg-btn" aria-label="Fit map to view">Fit</button>
+              <button type="button" id="btnZoomFit" class="seg-btn" aria-label="Fit view">Fit</button>
             </div>
           </div>
         </div>
 
-        <div class="canvas-viewport" id="mapViewport">
-          <canvas id="daopMapCanvas" aria-label="Interactive DAOP 2 Bandung railway route block map with KM+ chainage and slope sensor modules"></canvas>
+        <div class="canvas-stage" id="mapViewport">
+          <canvas id="daopMapCanvas" aria-label="DAOP 2 Bandung route map with KM+ chainage, slope sensors, and live GAPEKA 2025 trains"></canvas>
 
-          <!-- FLOATING HOVER / SELECTION HUD -->
-          <div id="mapHoverHud" class="map-hud" hidden>
-            <div class="hud-head">
+          <!-- ON-DEMAND FLOATING DETAIL CARD (HOVER) -->
+          <div id="mapHoverHud" class="map-hover-card" hidden>
+            <div class="hover-head">
               <strong id="hudTitle">—</strong>
-              <span id="hudTag" class="hud-tag">—</span>
+              <span id="hudTag" class="rs-badge rs-cobalt mono">—</span>
             </div>
-            <div id="hudBody" class="hud-body"></div>
+            <div id="hudBody" class="hover-body mono"></div>
           </div>
 
-          <!-- COMPACT MAP LEGEND -->
-          <div class="map-legend" aria-label="Map symbol legend">
-            <span><i class="leg-line leg-double" aria-hidden="true"></i>Double track</span>
-            <span><i class="leg-line leg-mountain" aria-hidden="true"></i>Mountain single track</span>
-            <span><i class="leg-line leg-branch" aria-hidden="true"></i>Branch line</span>
-            <span><i class="leg-dot leg-hub" aria-hidden="true"></i>Hub station</span>
-            <span><i class="leg-pin" aria-hidden="true"></i>Sensor module</span>
+          <!-- COMPACT CARTOGRAPHIC LEGEND -->
+          <div class="map-legend" aria-label="Map legend">
+            <span><i class="leg-line leg-double" aria-hidden="true"></i>Double</span>
+            <span><i class="leg-line leg-mountain" aria-hidden="true"></i>Mountain</span>
+            <span><i class="leg-line leg-branch" aria-hidden="true"></i>Branch</span>
+            <span><i class="leg-pin" aria-hidden="true"></i>Sensor</span>
+            <span><i class="leg-train" aria-hidden="true"></i>GAPEKA Train</span>
           </div>
         </div>
 
-        <!-- SELECTED ROUTE BLOCK (PETAK RUTE) BAR -->
-        <div class="block-telemetry-bar" aria-label="Selected route block details">
-          <div class="block-cell">
-            <span class="cell-k">ROUTE BLOCK</span>
-            <strong id="blkName" class="cell-v">Cicalengka – Nagreg</strong>
+        <!-- SELECTED ROUTE BLOCK (ROUNDED-SQUARE STRUCTURED BAR, ZERO SLASHES) -->
+        <div class="block-bar" aria-label="Selected route block">
+          <div class="block-item">
+            <span class="k-label">ROUTE BLOCK</span>
+            <strong id="blkName">Cicalengka – Nagreg</strong>
           </div>
-          <div class="block-cell">
-            <span class="cell-k">BLOCK CODE</span>
-            <strong id="blkId" class="cell-v mono">BLK-CCL-NG</strong>
+          <div class="block-item">
+            <span class="k-label">BLOCK ID</span>
+            <span id="blkId" class="rs-badge rs-cobalt mono">BLK-CCL-NG</span>
           </div>
-          <div class="block-cell">
-            <span class="cell-k">KM+ CHAINAGE</span>
-            <strong id="blkKm" class="cell-v mono">KM 182+271 – KM 190+756</strong>
+          <div class="block-item">
+            <span class="k-label">KM+ CHAINAGE</span>
+            <span id="blkKm" class="rs-badge rs-neutral mono">KM 182+271 – KM 190+756</span>
           </div>
-          <div class="block-cell">
-            <span class="cell-k">TRACK &amp; GRADE</span>
-            <strong id="blkSpec" class="cell-v">Single · Mountain · 75 km/h</strong>
-          </div>
-          <div class="block-cell">
-            <span class="cell-k">LENGTH</span>
-            <strong id="blkDist" class="cell-v mono">8.5 km</strong>
+          <div class="block-item">
+            <span class="k-label">CLASS</span>
+            <div class="badge-row">
+              <span id="blkTrack" class="rs-badge rs-orange">Single · Mountain</span>
+              <span id="blkSpeed" class="rs-badge rs-neutral mono">75 km/h</span>
+              <span id="blkDist" class="rs-badge rs-neutral mono">8.5 km</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT TELEMETRY RAIL -->
-      <aside class="telemetry-rail" aria-label="Live sensor telemetry">
-        <!-- ACTIVE SENSOR READOUT MODULE -->
-        <section class="rail-card active-node-card" aria-labelledby="activeNodeHeading">
-          <div class="rail-card-head">
-            <div>
-              <span class="rail-kicker">SELECTED SENSOR MODULE</span>
-              <h2 id="activeNodeHeading" class="rail-node-id">CH-01</h2>
+      <!-- RIGHT TELEMETRY RAIL (NON-WORDY, ROUNDED-SQUARE BADGES) -->
+      <aside class="telemetry-rail" aria-label="Sensor telemetry">
+        <!-- ACTIVE NODE CARD -->
+        <section class="rail-card" aria-labelledby="activeNodeHeading">
+          <div class="rail-head">
+            <div class="badge-row">
+              <h2 id="activeNodeHeading" class="mono text-cobalt">CH-01</h2>
+              <span id="railKmBadge" class="rs-badge rs-cobalt mono">KM 186+500</span>
+              <span id="railElevBadge" class="rs-badge rs-neutral mono">+790 m</span>
             </div>
-            <span id="railStatusBadge" class="status-badge status-normal">NORMAL</span>
+            <span id="railStatusBadge" class="status-chip status-normal">NORMAL</span>
           </div>
 
-          <p id="railNodeMeta" class="rail-node-meta">Cicalengka – Nagreg · KM 186+500 (+790 m)</p>
+          <div id="railNodeSector" class="rail-sector">Cicalengka – Nagreg</div>
 
-          <div class="rail-oled-readout">
-            <div class="oled-primary">
-              <span class="oled-label">SLOPE DEVIATION (Δ)</span>
-              <strong id="railDelta" class="oled-value">0.14°</strong>
+          <div class="rail-readout-box">
+            <div class="readout-main">
+              <span class="k-label">DEVIATION (Δ)</span>
+              <strong id="railDelta" class="mono">0.14°</strong>
             </div>
-            <div class="oled-secondary">
-              <div><span>PITCH</span><strong id="railPitch">0.12°</strong></div>
-              <div><span>ROLL</span><strong id="railRoll">-0.08°</strong></div>
-              <div><span>VCAP</span><strong id="railVcap">4.45 V</strong></div>
-              <div><span>MCU</span><strong id="railMcu">SLEEP</strong></div>
+            <div class="readout-chips">
+              <div class="mini-tile"><span>PITCH</span><strong id="railPitch" class="mono">0.12°</strong></div>
+              <div class="mini-tile"><span>ROLL</span><strong id="railRoll" class="mono">-0.08°</strong></div>
+              <div class="mini-tile"><span>VCAP</span><strong id="railVcap" class="mono">4.45 V</strong></div>
+              <div class="mini-tile"><span>MCU</span><strong id="railMcu" class="mono">SLEEP</strong></div>
             </div>
           </div>
 
-          <div class="rail-actions">
-            <button type="button" class="mcu-btn mcu-btn-sm" id="btnQuickInspect">Inspect trends</button>
-            <button type="button" class="mcu-btn mcu-btn-sm" id="btnQuickSimulate">Simulate node</button>
+          <div class="rail-cta-row">
+            <button type="button" class="kai-btn kai-btn-cobalt" id="btnQuickInspect">Inspect</button>
+            <button type="button" class="kai-btn" id="btnQuickSimulate">Simulate</button>
           </div>
         </section>
 
-        <!-- SENSOR MODULES REGISTER LIST -->
-        <section class="rail-card node-list-card" aria-labelledby="sensorListHeading">
-          <div class="rail-card-head">
-            <div>
-              <span class="rail-kicker">DAOP 2 FIELD ARRAY</span>
-              <h2 id="sensorListHeading">Sensor Modules (8)</h2>
-            </div>
-            <span id="railSavedRate" class="mono-pill" title="Radio transmission energy saved">TX saved 0.0%</span>
+        <!-- SENSOR ARRAY LIST -->
+        <section class="rail-card" aria-labelledby="sensorListHeading">
+          <div class="rail-head">
+            <h2 id="sensorListHeading">Sensor Modules</h2>
+            <span id="railSavedRate" class="rs-badge rs-normal mono">TX saved 93.5%</span>
           </div>
           <div id="sensorList" class="sensor-list" role="list"></div>
         </section>

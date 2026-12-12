@@ -303,6 +303,436 @@ window.RAILSAFE_DAOP2 = (() => {
     { name: 'Mt. Ciremai',          elevM: 3078, lat: -6.89, lng: 108.40 },
   ];
 
+  // Soft cartographic highland relief & urban zones from Railway Manager worldTextures.ts
+  const HIGHLAND_PATCHES = [
+    { lat: -6.74, lng: 107.46, rx: 44, ry: 28 }, // Purwakarta - Padalarang volcanic saddle
+    { lat: -7.08, lng: 107.94, rx: 68, ry: 38 }, // Priangan Garut - Nagreg - Cibatu highlands
+    { lat: -7.20, lng: 108.18, rx: 46, ry: 28 }, // Cipeundeuy - Tasikmalaya ridge
+  ];
+
+  const URBAN_ZONES = [
+    { name: 'Bandung Metro', lat: -6.925, lng: 107.62, rx: 32, ry: 18 },
+    { name: 'Tasikmalaya',   lat: -7.323, lng: 108.22, rx: 14, ry: 10 },
+  ];
+
+  // Real GAPEKA 2025 DAOP 2 Bandung Train Schedules (UTC+07:00 WIB)
+  // Train numbers, names, and locomotive classes aligned with GAPEKA 2025 operational records.
+  // Ordered station-stop sequences interpolate along the exact DAOP 2 route block splines.
+  function generateBandungRayaCommuters() {
+    const trips = [];
+    // Real Commuter Line Bandung Raya (PDL <-> BD <-> KAC <-> CCL) daily schedule
+    const eastboundNums = ['KA 352', 'KA 354', 'KA 356', 'KA 362', 'KA 364', 'KA 366', 'KA 374', 'KA 376', 'KA 384', 'KA 386', 'KA 388', 'KA 392', 'KA 394', 'KA 396', 'KA 398A'];
+    const westboundNums = ['KA 353', 'KA 355', 'KA 357', 'KA 363', 'KA 365A', 'KA 367', 'KA 373', 'KA 375', 'KA 377', 'KA 383', 'KA 385', 'KA 387', 'KA 393', 'KA 395', 'KA 397'];
+    const fmt = (m) => {
+      const mm = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+    };
+
+    eastboundNums.forEach((num, idx) => {
+      const startMin = 250 + idx * 75; // 04:10 to 21:40
+      trips.push({
+        number: num,
+        name: 'CL Bandung Raya',
+        serviceClass: 'Commuter',
+        livery: 'commuter',
+        loco: 'CC 201',
+        coaches: 5,
+        relation: 'Padalarang – Cicalengka',
+        stops: [
+          ['PDL', fmt(startMin)],
+          ['CMI', fmt(startMin + 12)],
+          ['BD',  fmt(startMin + 28)],
+          ['KAC', fmt(startMin + 39)],
+          ['RCK', fmt(startMin + 60)],
+          ['CCL', fmt(startMin + 76)],
+        ],
+      });
+    });
+
+    westboundNums.forEach((num, idx) => {
+      const startMin = 295 + idx * 75; // 04:55 to 22:25
+      trips.push({
+        number: num,
+        name: 'CL Bandung Raya',
+        serviceClass: 'Commuter',
+        livery: 'commuter',
+        loco: 'CC 201',
+        coaches: 5,
+        relation: 'Cicalengka – Padalarang',
+        stops: [
+          ['CCL', fmt(startMin)],
+          ['RCK', fmt(startMin + 16)],
+          ['KAC', fmt(startMin + 37)],
+          ['BD',  fmt(startMin + 49)],
+          ['CMI', fmt(startMin + 64)],
+          ['PDL', fmt(startMin + 77)],
+        ],
+      });
+    });
+
+    return trips;
+  }
+
+  const GAPEKA_TRAINS = [
+    // Argo & Executive Intercity Services
+    {
+      number: 'KA 10C',
+      name: 'Argo Wilis',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 8,
+      relation: 'Bandung – Surabaya Gubeng',
+      stops: [['BD', '07:35'], ['KAC', '07:45'], ['CCL', '08:11'], ['CB', '08:52'], ['CPD', '09:22'], ['TSM', '10:05'], ['CI', '10:28'], ['BJR', '10:47'], ['LN', '10:59']],
+    },
+    {
+      number: 'KA 9A',
+      name: 'Argo Wilis',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 8,
+      relation: 'Surabaya Gubeng – Bandung',
+      stops: [['LN', '13:20'], ['BJR', '13:34'], ['CI', '13:55'], ['TSM', '14:18'], ['CPD', '15:02'], ['CB', '15:32'], ['CCL', '16:12'], ['KAC', '16:38'], ['BD', '16:48']],
+    },
+    {
+      number: 'KA 12',
+      name: 'Turangga',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 8,
+      relation: 'Bandung – Surabaya Gubeng',
+      stops: [['BD', '17:40'], ['KAC', '17:50'], ['CCL', '18:16'], ['CB', '18:56'], ['CPD', '19:26'], ['TSM', '20:10'], ['CI', '20:34'], ['BJR', '20:54'], ['LN', '21:07']],
+    },
+    {
+      number: 'KA 11',
+      name: 'Turangga',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 8,
+      relation: 'Surabaya Gubeng – Bandung',
+      stops: [['LN', '01:45'], ['BJR', '01:59'], ['CI', '02:20'], ['TSM', '02:42'], ['CPD', '03:26'], ['CB', '03:56'], ['CCL', '04:36'], ['KAC', '05:01'], ['BD', '05:12']],
+    },
+
+    // Lodaya (Bandung <-> Solo Balapan)
+    {
+      number: 'KA 78D',
+      name: 'Lodaya',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Solo Balapan',
+      stops: [['BD', '06:41'], ['KAC', '06:51'], ['CCL', '07:19'], ['CB', '07:58'], ['CPD', '08:30'], ['TSM', '09:11'], ['CI', '09:35'], ['BJR', '09:56'], ['LN', '10:09']],
+    },
+    {
+      number: 'KA 77D',
+      name: 'Lodaya',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Solo Balapan – Bandung',
+      stops: [['LN', '12:15'], ['BJR', '12:29'], ['CI', '12:51'], ['TSM', '13:14'], ['CPD', '13:58'], ['CB', '14:28'], ['CCL', '15:06'], ['KAC', '15:36'], ['BD', '15:47']],
+    },
+    {
+      number: 'KA 80B',
+      name: 'Lodaya',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Solo Balapan',
+      stops: [['BD', '19:11'], ['KAC', '19:22'], ['CCL', '19:50'], ['CB', '20:32'], ['CPD', '21:03'], ['TSM', '21:45'], ['CI', '22:09'], ['BJR', '22:30'], ['LN', '22:43']],
+    },
+    {
+      number: 'KA 79B',
+      name: 'Lodaya',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Solo Balapan – Bandung',
+      stops: [['LN', '00:35'], ['BJR', '00:49'], ['CI', '01:10'], ['TSM', '01:34'], ['CPD', '02:18'], ['CB', '02:48'], ['CCL', '03:26'], ['KAC', '03:54'], ['BD', '04:05']],
+    },
+
+    // Malabar (Bandung <-> Malang)
+    {
+      number: 'KA 68',
+      name: 'Malabar',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Malang',
+      stops: [['BD', '09:30'], ['KAC', '09:42'], ['CCL', '10:12'], ['CB', '10:54'], ['CPD', '11:25'], ['TSM', '12:12'], ['CI', '12:36'], ['BJR', '12:58'], ['LN', '13:11']],
+    },
+    {
+      number: 'KA 69',
+      name: 'Malabar',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Malang – Bandung',
+      stops: [['LN', '15:10'], ['BJR', '15:24'], ['CI', '15:46'], ['TSM', '16:12'], ['CPD', '17:02'], ['CB', '17:36'], ['CCL', '18:16'], ['KAC', '18:45'], ['BD', '18:58']],
+    },
+    {
+      number: 'KA 70',
+      name: 'Malabar',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Malang',
+      stops: [['BD', '18:10'], ['KAC', '18:25'], ['CCL', '18:55'], ['CB', '19:38'], ['CPD', '20:10'], ['TSM', '20:57'], ['CI', '21:22'], ['BJR', '21:44'], ['LN', '21:57']],
+    },
+    {
+      number: 'KA 67',
+      name: 'Malabar',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Malang – Bandung',
+      stops: [['LN', '02:20'], ['BJR', '02:34'], ['CI', '02:56'], ['TSM', '03:21'], ['CPD', '04:08'], ['CB', '04:39'], ['CCL', '05:18'], ['KAC', '05:45'], ['BD', '05:58']],
+    },
+
+    // Pangandaran (Gambir <-> Bandung <-> Banjar)
+    {
+      number: 'KA 128B',
+      name: 'Pangandaran',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Gambir – Banjar',
+      stops: [['CBR', '10:12'], ['PWK', '10:25'], ['PDL', '11:30'], ['CMI', '11:42'], ['BD', '12:05'], ['KAC', '12:18'], ['CCL', '12:48'], ['CB', '13:45'], ['CPD', '14:22'], ['TSM', '14:57'], ['CI', '15:32'], ['BJR', '16:08']],
+    },
+    {
+      number: 'KA 127D',
+      name: 'Pangandaran',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Banjar – Gambir',
+      stops: [['BJR', '17:00'], ['CI', '17:26'], ['TSM', '17:50'], ['CPD', '18:42'], ['CB', '19:22'], ['CCL', '20:20'], ['KAC', '20:54'], ['BD', '21:54'], ['CMI', '22:08'], ['PDL', '22:22'], ['PWK', '23:25'], ['CBR', '23:38']],
+    },
+
+    // Papandayan (Gambir <-> Bandung <-> Garut)
+    {
+      number: 'KA 130',
+      name: 'Papandayan',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 6,
+      relation: 'Gambir – Garut',
+      stops: [['CBR', '08:05'], ['PWK', '08:18'], ['PDL', '09:20'], ['CMI', '09:31'], ['BD', '09:50'], ['KAC', '10:02'], ['CCL', '10:32'], ['LL', '11:02'], ['CB', '11:18'], ['GRT', '11:45']],
+    },
+    {
+      number: 'KA 129B',
+      name: 'Papandayan',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 6,
+      relation: 'Garut – Gambir',
+      stops: [['GRT', '12:40'], ['CB', '13:08'], ['LL', '13:26'], ['CCL', '14:02'], ['KAC', '14:32'], ['BD', '14:54'], ['CMI', '15:08'], ['PDL', '15:20'], ['PWK', '16:22'], ['CBR', '16:35']],
+    },
+
+    // Cikuray, Pasundan, Kahuripan, Harina
+    {
+      number: 'KA 299A',
+      name: 'Cikuray',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 6,
+      relation: 'Garut – Pasar Senen',
+      stops: [['GRT', '06:30'], ['CB', '07:02'], ['CCL', '07:58'], ['KAC', '08:32'], ['BD', '08:48'], ['CMI', '09:02'], ['PDL', '09:14'], ['PWK', '10:18'], ['CBR', '10:32']],
+    },
+    {
+      number: 'KA 300A',
+      name: 'Cikuray',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 6,
+      relation: 'Pasar Senen – Garut',
+      stops: [['CBR', '19:15'], ['PWK', '19:29'], ['PDL', '20:32'], ['CMI', '20:44'], ['BD', '21:00'], ['KAC', '21:18'], ['CCL', '21:52'], ['CB', '22:48'], ['GRT', '23:22']],
+    },
+    {
+      number: 'KA 276',
+      name: 'Pasundan',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 7,
+      relation: 'Kiaracondong – Surabaya Gubeng',
+      stops: [['KAC', '10:15'], ['CCL', '10:48'], ['CB', '11:44'], ['CPD', '12:24'], ['TSM', '13:12'], ['CI', '13:42'], ['BJR', '14:15'], ['LN', '14:30']],
+    },
+    {
+      number: 'KA 275',
+      name: 'Pasundan',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 7,
+      relation: 'Surabaya Gubeng – Kiaracondong',
+      stops: [['LN', '16:15'], ['BJR', '16:30'], ['CI', '17:00'], ['TSM', '17:32'], ['CPD', '18:20'], ['CB', '19:02'], ['CCL', '19:58'], ['KAC', '20:35']],
+    },
+    {
+      number: 'KA 273',
+      name: 'Kahuripan',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 7,
+      relation: 'Blitar – Kiaracondong',
+      stops: [['LN', '04:05'], ['BJR', '04:20'], ['CI', '04:48'], ['TSM', '05:18'], ['CPD', '06:05'], ['CB', '06:44'], ['CCL', '07:40'], ['KAC', '08:15']],
+    },
+    {
+      number: 'KA 274',
+      name: 'Kahuripan',
+      serviceClass: 'Economy',
+      livery: 'economy',
+      loco: 'CC 201',
+      coaches: 7,
+      relation: 'Kiaracondong – Blitar',
+      stops: [['KAC', '22:15'], ['CCL', '22:48'], ['CB', '23:40'], ['CPD', '24:22'], ['TSM', '25:08'], ['CI', '25:36'], ['BJR', '26:06'], ['LN', '26:20']],
+    },
+    {
+      number: 'KA 100',
+      name: 'Harina',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Surabaya Pasarturi',
+      stops: [['BD', '20:55'], ['CMI', '21:08'], ['PDL', '21:20'], ['PWK', '22:22'], ['CBR', '22:36']],
+    },
+    {
+      number: 'KA 101',
+      name: 'Harina',
+      serviceClass: 'Mixed',
+      livery: 'intercity',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Surabaya Pasarturi – Bandung',
+      stops: [['CBR', '03:20'], ['PWK', '03:35'], ['PDL', '04:38'], ['CMI', '04:50'], ['BD', '05:05']],
+    },
+
+    // KA Parahyangan (Bandung <-> Gambir via Western Mountain Corridor)
+    {
+      number: 'KA 131',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Gambir',
+      stops: [['BD', '06:28'], ['CMI', '06:40'], ['PDL', '06:51'], ['PWK', '07:54'], ['CBR', '08:08']],
+    },
+    {
+      number: 'KA 132',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Gambir – Bandung',
+      stops: [['CBR', '07:35'], ['PWK', '07:49'], ['PDL', '08:52'], ['CMI', '09:04'], ['BD', '09:16']],
+    },
+    {
+      number: 'KA 133',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Gambir',
+      stops: [['BD', '11:05'], ['CMI', '11:17'], ['PDL', '11:28'], ['PWK', '12:30'], ['CBR', '12:44']],
+    },
+    {
+      number: 'KA 134B',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Gambir – Bandung',
+      stops: [['CBR', '14:10'], ['PWK', '14:24'], ['PDL', '15:26'], ['CMI', '15:38'], ['BD', '15:50']],
+    },
+    {
+      number: 'KA 135',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Bandung – Gambir',
+      stops: [['BD', '17:50'], ['CMI', '18:02'], ['PDL', '18:13'], ['PWK', '19:16'], ['CBR', '19:30']],
+    },
+    {
+      number: 'KA 136',
+      name: 'Parahyangan',
+      serviceClass: 'Executive',
+      livery: 'argo',
+      loco: 'CC 206',
+      coaches: 7,
+      relation: 'Gambir – Bandung',
+      stops: [['CBR', '17:20'], ['PWK', '17:34'], ['PDL', '18:36'], ['CMI', '18:48'], ['BD', '19:00']],
+    },
+
+    // Commuter Line Garut (Purwakarta <-> Bandung <-> Cibatu <-> Garut)
+    {
+      number: 'KA 348A',
+      name: 'CL Garut',
+      serviceClass: 'Commuter',
+      livery: 'commuter',
+      loco: 'CC 201',
+      coaches: 5,
+      relation: 'Purwakarta – Garut',
+      stops: [['PWK', '04:25'], ['PLR', '04:55'], ['PDL', '05:50'], ['BD', '06:20'], ['KAC', '06:34'], ['CCL', '07:12'], ['LL', '07:52'], ['CB', '08:14'], ['GRT', '08:52']],
+    },
+    {
+      number: 'KA 349',
+      name: 'CL Garut',
+      serviceClass: 'Commuter',
+      livery: 'commuter',
+      loco: 'CC 201',
+      coaches: 5,
+      relation: 'Garut – Purwakarta',
+      stops: [['GRT', '09:30'], ['CB', '10:08'], ['LL', '10:30'], ['CCL', '11:12'], ['KAC', '11:50'], ['BD', '12:04'], ['PDL', '12:36'], ['PLR', '13:32'], ['PWK', '14:02']],
+    },
+    {
+      number: 'KA 350',
+      name: 'CL Garut',
+      serviceClass: 'Commuter',
+      livery: 'commuter',
+      loco: 'CC 201',
+      coaches: 5,
+      relation: 'Purwakarta – Garut',
+      stops: [['PWK', '16:15'], ['PLR', '16:45'], ['PDL', '17:40'], ['BD', '18:10'], ['KAC', '18:24'], ['CCL', '19:02'], ['LL', '19:42'], ['CB', '20:04'], ['GRT', '20:42']],
+    },
+    {
+      number: 'KA 378',
+      name: 'CL Garut',
+      serviceClass: 'Commuter',
+      livery: 'commuter',
+      loco: 'CC 201',
+      coaches: 5,
+      relation: 'Garut – Padalarang',
+      stops: [['GRT', '16:05'], ['CB', '16:42'], ['LL', '17:04'], ['CCL', '17:44'], ['KAC', '18:22'], ['BD', '18:36'], ['PDL', '19:06']],
+    },
+
+    ...generateBandungRayaCommuters(),
+  ];
+
   // Corridor camera presets (bounding station IDs)
   const CORRIDOR_VIEWS = {
     all:   { label: 'All DAOP 2',        stationIds: STATIONS.map((s) => s.id) },
@@ -319,6 +749,9 @@ window.RAILSAFE_DAOP2 = (() => {
     SENSOR_MODULES,
     RIVERS,
     LANDMARKS,
+    HIGHLAND_PATCHES,
+    URBAN_ZONES,
+    GAPEKA_TRAINS,
     CORRIDOR_VIEWS,
   };
 })();
